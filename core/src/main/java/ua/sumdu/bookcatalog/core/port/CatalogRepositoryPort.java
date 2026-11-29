@@ -1,0 +1,19 @@
+package ua.sumdu.bookcatalog.core.port;
+
+import ua.sumdu.bookcatalog.core.model.Book;
+import ua.sumdu.bookcatalog.core.page.Page;
+import ua.sumdu.bookcatalog.core.page.PageRequest;
+
+import java.util.Optional;
+
+/** Вихідний порт: доступ до каталогу книг. Реалізується в модулі persistence. */
+public interface CatalogRepositoryPort {
+
+    /**
+     * Пошук книг за підрядком у назві або авторі (без урахування регістру).
+     * @param query рядок пошуку; null або порожній — без фільтра
+     */
+    Page<Book> search(String query, PageRequest request);
+
+    Optional<Book> findById(long id);
+}

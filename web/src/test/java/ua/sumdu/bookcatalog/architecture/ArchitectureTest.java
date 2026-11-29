@@ -1,0 +1,76 @@
+package ua.sumdu.bookcatalog.architecture;
+
+import com.tngtech.archunit.core.importer.ImportOption;
+import com.tngtech.archunit.junit.AnalyzeClasses;
+import com.tngtech.archunit.junit.ArchTest;
+import com.tngtech.archunit.lang.ArchRule;
+import jakarta.servlet.http.HttpServlet;
+import ua.sumdu.bookcatalog.core.port.CatalogRepositoryPort;
+import ua.sumdu.bookcatalog.core.port.CommentRepositoryPort;
+
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.constructors;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
+
+/**
+ * Архітектурні правила. Тест лежить у модулі web, бо лише на його test-classpath
+ * присутні всі три модулі (persistence потрапляє туди через runtime-залежність).
+ */
+@AnalyzeClasses(packages = "ua.sumdu.bookcatalog", importOptions = ImportOption.DoNotIncludeTests.class)
+class ArchitectureTest {
+
+    private static final String CORE = "ua.sumdu.bookcatalog.core..";
+    private static final String PERSISTENCE = "ua.sumdu.bookcatalog.persistence..";
+    private static final String WEB = "ua.sumdu.bookcatalog.web..";
+
+    @ArchTest
+    static final ArchRule web_does_not_depend_on_persistence =
+            noClasses().that().resideInAPackage(WEB)
+                    .should().dependOnClassesThat().resideInAPackage(PERSISTENCE)
+                    .because("web works with persistence only through ports declared in core");
+
+    @ArchTest
+    static final ArchRule core_does_not_depend_on_servlet_or_jdbc =
+            noClasses().that().resideInAPackage(CORE)
+                    .should().dependOnClassesThat().resideInAnyPackage(
+                            "jakarta.servlet..", "javax.servlet..", "java.sql..", "javax.sql..", "org.h2..")
+                    .because("the domain must not know how it is delivered (HTTP) or stored (JDBC)");
+
+    @ArchTest
+    static final ArchRule controllers_reside_only_in_web =
+            classes().that().areAssignableTo(HttpServlet.class)
+                    .or().haveSimpleNameEndingWith("Controller")
+                    .or().haveSimpleNameEndingWith("Servlet")
+                    .should().resideInAPackage(WEB);
+
+    @ArchTest
+    static final ArchRule repositories_reside_only_in_persistence =
+            classes().that().haveSimpleNameEndingWith("Repository")
+                    .or().haveSimpleNameEndingWith("Dao")
+                    .or().implement(CatalogRepositoryPort.class)
+                    .or().implement(CommentRepositoryPort.class)
+                    .should().resideInAPackage(PERSISTENCE);
+
+    @ArchTest
+    static final ArchRule jdbc_is_used_only_in_persistence =
+            noClasses().that().resideOutsideOfPackage(PERSISTENCE)
+                    .should().dependOnClassesThat().resideInAnyPackage("java.sql..", "javax.sql..", "org.h2..");
+
+    @ArchTest
+    static final ArchRule layers_are_respected =
+            layeredArchitecture().consideringOnlyDependenciesInLayers()
+                    .layer("Core").definedBy(CORE)
+                    .layer("Persistence").definedBy(PERSISTENCE)
+                    .layer("Web").definedBy(WEB)
+                    .whereLayer("Web").mayNotBeAccessedByAnyLayer()
+                    .whereLayer("Persistence").mayNotBeAccessedByAnyLayer()
+                    .whereLayer("Core").mayOnlyBeAccessedByLayers("Persistence", "Web");
+
+    /** Правило з контрольного питання 4: усі класи core мають лише публічні конструктори. */
+    @ArchTest
+    static final ArchRule core_classes_have_public_constructors =
+            constructors().that().areDeclaredInClassesThat().resideInAPackage(CORE)
+                    .and().areDeclaredInClassesThat().areNotEnums()
+                    .should().bePublic();
+}

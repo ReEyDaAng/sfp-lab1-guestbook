@@ -1,0 +1,15 @@
+<configuration>
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <!-- %rEx{6}: стек починається з кореневої причини, максимум 6 рядків на виняток -->
+            <pattern>%d{HH:mm:ss.SSS} %-5level [%thread] %logger{24} - %msg%n%rEx{6}</pattern>
+        </encoder>
+    </appender>
+
+    <!-- Наш код: INFO і вище; бібліотеки: лише WARN і вище -->
+    <logger name="ua.sumdu.bookcatalog" level="INFO"/>
+
+    <root level="WARN">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+</configuration>

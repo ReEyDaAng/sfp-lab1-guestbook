@@ -1,0 +1,97 @@
+package ua.sumdu.bookcatalog.core.service;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import ua.sumdu.bookcatalog.core.error.BusinessRuleViolationException;
+import ua.sumdu.bookcatalog.core.error.NotFoundException;
+import ua.sumdu.bookcatalog.core.error.ValidationException;
+import ua.sumdu.bookcatalog.core.model.Book;
+import ua.sumdu.bookcatalog.core.model.Comment;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class CommentServiceTest {
+
+    private static final Instant T0 = Instant.parse("2026-11-01T10:00:00Z");
+
+    /** Годинник, який тест може «перемотувати». */
+    private static final class MutableClock extends Clock {
+        Instant now = T0;
+        @Override public ZoneId getZone() { return ZoneOffset.UTC; }
+        @Override public Clock withZone(ZoneId zone) { return this; }
+        @Override public Instant instant() { return now; }
+    }
+
+    private InMemoryRepositories repos;
+    private MutableClock clock;
+    private CommentService service;
+
+    @BeforeEach
+    void setUp() {
+        repos = new InMemoryRepositories();
+        repos.books.put(1L, new Book(1, "Кобзар", "Тарас Шевченко", 1840));
+        repos.books.put(2L, new Book(2, "Лісова пісня", "Леся Українка", 1911));
+        clock = new MutableClock();
+        service = new CommentService(repos.catalog, repos.commentRepo, clock);
+    }
+
+    @Test
+    void addStoresTrimmedCommentWithCurrentTime() {
+        Comment c = service.add(1, "  Олена ", " Чудова книга ");
+        assertEquals("Олена", c.author());
+        assertEquals("Чудова книга", c.text());
+        assertEquals(T0, c.createdAt());
+    }
+
+    @Test
+    void addRejectsBlankAuthorAndText() {
+        assertThrows(ValidationException.class, () -> service.add(1, "   ", "text"));
+        assertThrows(ValidationException.class, () -> service.add(1, "Олена", null));
+    }
+
+    @Test
+    void addRejectsTooLongFields() {
+        assertThrows(ValidationException.class, () -> service.add(1, "a".repeat(65), "text"));
+        assertThrows(ValidationException.class, () -> service.add(1, "Олена", "t".repeat(1001)));
+        service.add(1, "a".repeat(64), "t".repeat(1000)); // межові значення допустимі
+    }
+
+    @Test
+    void addToUnknownBookIsNotFound() {
+        assertThrows(NotFoundException.class, () -> service.add(99, "Олена", "text"));
+    }
+
+    @Test
+    void deleteIsAllowedWithin24Hours() {
+        Comment c = service.add(1, "Олена", "text");
+        clock.now = T0.plus(Duration.ofHours(24)).minusSeconds(1);
+        assertTrue(service.canDelete(c));
+        service.delete(1, c.id());
+        assertTrue(repos.comments.isEmpty());
+    }
+
+    @Test
+    void deleteAfter24HoursIsConflict() {
+        Comment c = service.add(1, "Олена", "text");
+        clock.now = T0.plus(Duration.ofHours(24));
+        assertFalse(service.canDelete(c));
+        assertThrows(BusinessRuleViolationException.class, () -> service.delete(1, c.id()));
+        assertEquals(1, repos.comments.size(), "comment must stay in storage");
+    }
+
+    @Test
+    void deleteOfCommentFromAnotherBookIsNotFound() {
+        Comment c = service.add(1, "Олена", "text");
+        assertThrows(NotFoundException.class, () -> service.delete(2, c.id()));
+        assertThrows(NotFoundException.class, () -> service.delete(1, 12345));
+    }
+}

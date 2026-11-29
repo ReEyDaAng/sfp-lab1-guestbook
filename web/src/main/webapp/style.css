@@ -1,0 +1,28 @@
+* { box-sizing: border-box; }
+body { font-family: "Segoe UI", Arial, sans-serif; background: #f4f6f8; color: #222; margin: 0; }
+main { max-width: 860px; margin: 28px auto; padding: 0 16px; }
+h1 { margin: 0 0 16px; font-size: 26px; }
+h2 { font-size: 19px; margin: 24px 0 10px; }
+a { color: #2f6fde; }
+.card { background: #fff; border: 1px solid #dde2e6; border-radius: 8px; padding: 14px 16px; }
+.muted { color: #6b7680; font-size: 14px; }
+.error { color: #c62828; }
+.ok { color: #2e7d32; }
+.toolbar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.toolbar input { flex: 1 1 260px; }
+.toolbar label { font-size: 14px; color: #444; display: flex; gap: 6px; align-items: center; }
+input, textarea, select { padding: 7px 9px; border: 1px solid #c4ccd3; border-radius: 6px; font: inherit; }
+form.card input, form.card textarea { width: 100%; margin: 4px 0 10px; }
+form.card label { font-weight: 600; }
+textarea { min-height: 80px; resize: vertical; }
+button { background: #2f6fde; color: #fff; border: 0; border-radius: 6px; padding: 8px 16px; font: inherit; cursor: pointer; }
+button:disabled { opacity: .45; cursor: default; }
+button.danger { background: #fff; color: #c62828; border: 1px solid #e0a3a3; padding: 4px 10px; font-size: 13px; margin-top: 8px; }
+table { width: 100%; border-collapse: collapse; padding: 0; overflow: hidden; }
+th, td { text-align: left; padding: 9px 14px; border-bottom: 1px solid #eef1f3; }
+th { background: #f8fafb; font-size: 14px; color: #555; }
+td:first-child, th:first-child { width: 48px; color: #888; }
+.pager { display: flex; gap: 14px; align-items: center; justify-content: center; margin: 16px 0; }
+.comment { margin-bottom: 10px; }
+.comment > div:nth-child(2) { margin-top: 4px; white-space: pre-wrap; }
+#status { margin-left: 12px; }
