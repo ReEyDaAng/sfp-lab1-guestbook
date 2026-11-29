@@ -1,5 +1,12 @@
-### Лаб 3: перевірка маршрутів Javalin (VS Code REST Client / IntelliJ HTTP Client)
-@host = http://localhost:7070
+### Лаб 4: перевірка маршрутів Spring Boot (VS Code REST Client / IntelliJ HTTP Client)
+@host = http://localhost:8081
+
+### 0. Налаштування застосунку (application.yaml) і біни контейнера
+GET {{host}}/api/about
+Accept: application/json
+
+### 0a. Стан застосунку (Actuator)
+GET {{host}}/actuator/health
 
 ### 1. Список книг: пагінація + сортування
 GET {{host}}/books?page=1&size=3&sort=year,desc
