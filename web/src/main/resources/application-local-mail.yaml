@@ -1,0 +1,18 @@
+# Лаб 7: профіль для перевірки листів без Gmail.
+# Запуск: mvn -pl web -am spring-boot:run -Dspring-boot.run.profiles=local-mail
+# Вбудований GreenMail приймає SMTP на localhost:3025, отримані листи — на http://localhost:8081/dev/mailbox
+
+spring:
+  mail:
+    host: localhost
+    port: 3025
+    username: bookapp@localhost
+    password: secret
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: false
+
+catalog:
+  mail:
+    to: reader@localhost
+    from: bookapp@localhost

@@ -1,9 +1,49 @@
-# Каталог книг: Spring MVC + Thymeleaf на Spring Boot (Maven multi-module core / persistence / web + JDBC/H2)
+# Каталог книг: Spring MVC + Thymeleaf + e-mail на FreeMarker (Spring Boot) (Maven multi-module core / persistence / web + JDBC/H2)
 
 Дисципліна «Сучасні фреймворки програмування».
-Гілки: `lab2` — Servlet API, `lab3-javalin` — Javalin, `lab4-spring` — Spring Core & Boot, `lab5-mvc` — Spring MVC, **`lab6-thymeleaf` — Thymeleaf** (ця гілка).
+Гілки: `lab2` — Servlet API, `lab3-javalin` — Javalin, `lab4-spring` — Spring Core & Boot, `lab5-mvc` — Spring MVC, `lab6-thymeleaf` — Thymeleaf, **`lab7-freemarker` — FreeMarker + e-mail** (ця гілка).
 Каталог книг із відгуками, пошуком, пагінацією та видаленням відгуку за бізнес-правилом.
 Архітектурні правила перевіряються ArchUnit-тестами.
+
+## Лабораторна № 7: FreeMarker і e-mail
+
+Після додавання книги через форму `/books/add` застосунок надсилає HTML-лист «Нова книга в каталозі».
+Сторінки лишаються на Thymeleaf, FreeMarker використовується лише для листів.
+
+| Файл | Призначення |
+|---|---|
+| `templates/email/new_book.ftl` | лист: `${title}`, `${author}`, `${year}`, `${added}`, блок «Раритетне видання» для книг до 2000 р. |
+| `templates/email/layout/header.ftl`, `footer.ftl` | спільна шапка з логотипом (raw-URL GitHub) і футер «BookApp © рік» |
+| `static/img/logo.png` | логотип застосунку |
+| `web/.../mail/EmailFreemarkerConfig` | окрема `freemarker.template.Configuration` для листів (HTML-екранування, UTF-8) |
+| `web/.../mail/EmailTemplateProcessor` | рендеринг шаблону в HTML |
+| `web/.../mail/MailService` | модель листа + `MimeMessageHelper` + `JavaMailSender` |
+
+### Відправка через Gmail
+
+Облікових даних у репозиторії немає — їх читає `application.yaml` зі змінних середовища.
+Потрібен App Password (Google Account → Security → 2-Step Verification → App passwords).
+
+```powershell
+$env:MAIL_USERNAME = "you@gmail.com"
+$env:MAIL_PASSWORD = "xxxx xxxx xxxx xxxx"   # 16-символьний App Password
+$env:MAIL_TO = "you@gmail.com"                # кому надсилати (за замовчуванням = MAIL_USERNAME)
+mvn -pl web -am spring-boot:run
+```
+
+Без цих змінних книга додається, а в журналі з'являється попередження, що пошту не налаштовано.
+
+### Перевірка без Gmail (профіль `local-mail`)
+
+```powershell
+mvn -pl web -am spring-boot:run "-Dspring-boot.run.profiles=local-mail"
+```
+
+Вбудований SMTP-сервер GreenMail слухає `localhost:3025`; отримані листи — на http://localhost:8081/dev/mailbox.
+
+```bash
+mvn test   # 61 тест; листи перевіряються на GreenMail (MailNotificationTest, MailFailureTest, EmailTemplateProcessorTest)
+```
 
 ## Лабораторна № 6: Thymeleaf
 

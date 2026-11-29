@@ -23,6 +23,7 @@ import ua.sumdu.bookcatalog.core.page.PageRequest;
 import ua.sumdu.bookcatalog.core.service.CatalogService;
 import ua.sumdu.bookcatalog.core.service.CommentService;
 import ua.sumdu.bookcatalog.web.config.CatalogProperties;
+import ua.sumdu.bookcatalog.web.mail.MailService;
 
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -43,11 +44,14 @@ public class BooksPageController {
     private final CatalogService catalog;
     private final CommentService comments;
     private final CatalogProperties props;
+    private final MailService mailService;
 
-    public BooksPageController(CatalogService catalog, CommentService comments, CatalogProperties props) {
+    public BooksPageController(CatalogService catalog, CommentService comments, CatalogProperties props,
+                               MailService mailService) {
         this.catalog = catalog;
         this.comments = comments;
         this.props = props;
+        this.mailService = mailService;
     }
 
     /** Повідомлення для наступної сторінки після redirect: ключ локалізації + аргумент. */
@@ -98,7 +102,15 @@ public class BooksPageController {
             return "book-form";
         }
         log.info("Book created: id={}, title='{}', author='{}', year={}", book.id(), book.title(), book.author(), book.year());
-        redirect.addFlashAttribute("flash", new Flash("ok", "flash.bookAdded", book.title()));
+
+        // Лаб 7: лист-сповіщення (FreeMarker + SMTP); збій пошти не скасовує збереження книги
+        MailService.Result mail = mailService.sendNewBookEmail(book);
+        String key = switch (mail) {
+            case SENT -> "flash.bookAdded.mailSent";
+            case SKIPPED -> "flash.bookAdded.mailSkipped";
+            case FAILED -> "flash.bookAdded.mailFailed";
+        };
+        redirect.addFlashAttribute("flash", new Flash(mail == MailService.Result.FAILED ? "error" : "ok", key, book.title()));
         return "redirect:/books/" + book.id();
     }
 

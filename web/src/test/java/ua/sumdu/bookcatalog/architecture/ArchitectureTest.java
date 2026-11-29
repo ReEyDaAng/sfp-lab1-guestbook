@@ -38,7 +38,8 @@ class ArchitectureTest {
     static final ArchRule core_does_not_depend_on_servlet_or_jdbc =
             noClasses().that().resideInAPackage(CORE)
                     .should().dependOnClassesThat().resideInAnyPackage(
-                            "jakarta.servlet..", "javax.servlet..", "java.sql..", "javax.sql..", "org.h2..")
+                            "jakarta.servlet..", "javax.servlet..", "java.sql..", "javax.sql..", "org.h2..",
+                            "jakarta.mail..", "freemarker..")
                     .because("the domain must not know how it is delivered (HTTP) or stored (JDBC)");
 
     @ArchTest

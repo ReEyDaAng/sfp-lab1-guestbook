@@ -39,6 +39,22 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-thymeleaf</artifactId>
         </dependency>
+        <!-- Лаб 7: FreeMarker — лише для HTML-листів (сторінки лишаються на Thymeleaf) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-freemarker</artifactId>
+        </dependency>
+        <!-- Лаб 7: JavaMailSender (Jakarta Mail) + автоконфігурація з spring.mail.* -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
+        <!-- Лаб 7: вбудований тестовий SMTP-сервер для профілю local-mail (без реального Gmail) -->
+        <dependency>
+            <groupId>com.icegreen</groupId>
+            <artifactId>greenmail</artifactId>
+            <version>2.1.2</version>
+        </dependency>
         <!-- Bean Validation (@NotBlank, @Size, @Min, @Max) для об'єктів форм -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -61,6 +77,13 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- Лаб 7: SMTP-сервер у тестах (JUnit 5 extension) -->
+        <dependency>
+            <groupId>com.icegreen</groupId>
+            <artifactId>greenmail-junit5</artifactId>
+            <version>2.1.2</version>
             <scope>test</scope>
         </dependency>
         <!-- Архітектурні тести: аналізують байткод усіх трьох модулів -->

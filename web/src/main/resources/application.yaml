@@ -15,6 +15,22 @@ spring:
   thymeleaf:
     prefix: classpath:/templates/
     suffix: .html
+  freemarker:                       # Лаб 7: FreeMarker лише для листів
+    template-loader-path: classpath:/templates/
+    charset: UTF-8
+    enabled: false                  # не реєструвати FreeMarker як view resolver сторінок
+  mail:                             # Лаб 7: Gmail SMTP; облікові дані — лише зі змінних середовища
+    host: smtp.gmail.com
+    port: 587
+    username: ${MAIL_USERNAME:}     # ваша адреса Gmail
+    password: ${MAIL_PASSWORD:}     # 16-символьний App Password (Google Account → Security → App passwords)
+    default-encoding: UTF-8
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
+      mail.smtp.writetimeout: 5000
   jackson:
     serialization:
       write-dates-as-timestamps: false   # Instant → "2026-11-29T19:31:21Z"
@@ -38,6 +54,12 @@ management:
 
 # Власні параметри застосунку → CatalogProperties (@ConfigurationProperties) і @Value
 catalog:
+  mail:                             # Лаб 7: сповіщення про нову книгу (MailProperties)
+    enabled: true
+    to: ${MAIL_TO:${MAIL_USERNAME:}}
+    from: ${MAIL_FROM:${MAIL_USERNAME:}}
+    base-url: http://localhost:8081
+    logo-url: https://raw.githubusercontent.com/ReEyDaAng/sfp-lab1-guestbook/lab7-freemarker/web/src/main/resources/static/img/logo.png
   title: Каталог книг СумДУ
   default-page-size: 10             # розмір сторінки GET /books, якщо size не передано
   seed-demo-data: true              # заповнити порожню БД книгами (SchemaInitializer)

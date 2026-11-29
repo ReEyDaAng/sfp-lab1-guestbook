@@ -72,6 +72,6 @@ class ApplicationContextTest {
         assertNotNull(context.getBean(BooksApiController.class));
         var names = context.getBean(BeanInventory.class).applicationBeans().stream().map(BeanInventory.BeanInfo::name).toList();
         assertTrue(names.containsAll(java.util.List.of("booksApiController", "booksPageController", "catalogService", "commentService", "clock",
-                "jdbcCatalogRepository", "jdbcCommentRepository", "schemaInitializer")), names.toString());
+                "jdbcCatalogRepository", "jdbcCommentRepository", "schemaInitializer", "mailService", "emailTemplateProcessor")), names.toString());
     }
 }
