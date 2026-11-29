@@ -55,6 +55,14 @@ class InMemoryRepositories {
         }
 
         @Override
+        public boolean updateText(long id, String text) {
+            Comment c = comments.get(id);
+            if (c == null) return false;
+            comments.put(id, new Comment(c.id(), c.bookId(), c.author(), text, c.createdAt()));
+            return true;
+        }
+
+        @Override
         public boolean delete(long id) {
             return comments.remove(id) != null;
         }

@@ -31,6 +31,7 @@ public class CatalogService {
     }
 
     public BookDetails getBook(long id) {
+        ValidationException.requirePositiveId(id, "Book id");
         Book book = books.findById(id)
                 .orElseThrow(() -> new NotFoundException("Book " + id + " not found"));
         return new BookDetails(book, comments.findByBookId(id));

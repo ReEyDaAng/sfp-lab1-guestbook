@@ -1,9 +1,35 @@
-# Каталог книг: 3-рівнева архітектура на Spring Boot (Maven multi-module + JDBC/H2)
+# Каталог книг: Spring MVC на Spring Boot (Maven multi-module core / persistence / web + JDBC/H2)
 
 Дисципліна «Сучасні фреймворки програмування».
-Гілки: `lab2` — Servlet API, `lab3-javalin` — Javalin, **`lab4-spring` — Spring Core & Boot** (ця гілка).
+Гілки: `lab2` — Servlet API, `lab3-javalin` — Javalin, `lab4-spring` — Spring Core & Boot, **`lab5-mvc` — Spring MVC** (ця гілка).
 Каталог книг із відгуками, пошуком, пагінацією та видаленням відгуку за бізнес-правилом.
 Архітектурні правила перевіряються ArchUnit-тестами.
+
+## Лабораторна № 5: Spring MVC
+
+- `web/.../config/WebConfig.java` — `@Configuration @EnableWebMvc implements WebMvcConfigurer`: перехоплювач журналу,
+  статичні ресурси, `GET /` → `index.html`, view resolver для `forward:`, ObjectMapper Spring Boot у Jackson-конвертері.
+  `@EnableWebMvc` вимикає `WebMvcAutoConfiguration`, тому ці налаштування задано явно; `DispatcherServlet`
+  і далі реєструє `DispatcherServletAutoConfiguration` (`spring.mvc.servlet.load-on-startup: 1`).
+- Контролери замість сервлетів: `BooksController` (JSON API книг, замість BooksApiServlet), `BookPageController`
+  (HTML-сторінка книги, замість BooksServlet), `CommentsController` (CRUD відгуків, замість CommentsServlet).
+- `core`: перевірка ідентифікаторів (`ValidationException.requirePositiveId`) і CRUD відгуків у `CommentService`
+  (`add`, `get`, `listForBook`, `editText`, `delete`); редагувати й видаляти можна лише протягом `catalog.comments.delete-window`.
+- `persistence`: `JdbcCommentRepository.updateText` (SQL `UPDATE`).
+- `GET /api/mvc` — реєстрація `DispatcherServlet`, режим `@EnableWebMvc`, таблиця маршрутів.
+
+| Метод | Шлях | Відповідь |
+|---|---|---|
+| GET | `/books?q=&page=&size=&sort=` | 200, сторінка книг (JSON) |
+| GET | `/books/{id}` | 200, книга з коментарями (JSON) або HTML для `Accept: text/html` |
+| POST | `/comments` `{bookId, author, text}` | 201 + `Location: /comments/{id}` |
+| GET | `/comments/{id}`, `/comments?bookId=` | 200 |
+| PUT | `/comments/{id}` `{text}` | 200; 409 після закінчення вікна |
+| DELETE | `/comments/{id}` | 204; 409 після закінчення вікна |
+
+```bash
+mvn test        # 42 тести: core 15, persistence 4, ArchUnit 9, web (контекст 4, книги 5, відгуки 2, MVC-конфігурація 3)
+```
 
 ## Лабораторна № 4: Spring Core & Boot
 

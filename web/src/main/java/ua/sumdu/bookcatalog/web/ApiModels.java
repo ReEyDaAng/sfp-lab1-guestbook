@@ -13,8 +13,16 @@ public final class ApiModels {
     private ApiModels() {
     }
 
-    /** Тіло запиту на створення відгуку. */
+    /** Тіло POST /books/{id}/comments. */
     public record CommentRequest(String author, String text) {
+    }
+
+    /** Тіло POST /comments: книга вказується в тілі. */
+    public record NewCommentRequest(Long bookId, String author, String text) {
+    }
+
+    /** Тіло PUT /comments/{id}. */
+    public record CommentTextRequest(String text) {
     }
 
     /** Відгук у відповіді API: дані домену + чи можна його ще видалити. */

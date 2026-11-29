@@ -11,8 +11,13 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 
-/** Сценарії роботи з відгуками та їхні бізнес-правила. */
+/**
+ * Сценарії роботи з відгуками (CRUD) та їхні бізнес-правила:
+ * обов'язкові поля й обмеження довжини, додатні ідентифікатори, відгук існує й належить книзі,
+ * змінити чи видалити відгук можна лише протягом вікна після створення.
+ */
 public class CommentService {
 
     public static final int AUTHOR_MAX = 64;
@@ -41,30 +46,61 @@ public class CommentService {
         this.deleteWindow = deleteWindow;
     }
 
-    public Comment add(long bookId, String author, String text) {
-        String a = author == null ? "" : author.strip();
-        String t = text == null ? "" : text.strip();
-        if (a.isEmpty()) throw new ValidationException("Field 'author' is required");
-        if (a.length() > AUTHOR_MAX) throw new ValidationException("Field 'author' must be at most " + AUTHOR_MAX + " characters");
-        if (t.isEmpty()) throw new ValidationException("Field 'text' is required");
-        if (t.length() > TEXT_MAX) throw new ValidationException("Field 'text' must be at most " + TEXT_MAX + " characters");
+    // ---------- Create ----------
 
+    public Comment add(long bookId, String author, String text) {
+        ValidationException.requirePositiveId(bookId, "Book id");
+        String a = validAuthor(author);
+        String t = validText(text);
         requireBook(bookId);
         return comments.add(bookId, a, t, now());
     }
 
-    /** Видаляє відгук і повертає його (для журналу). */
-    public Comment delete(long bookId, long commentId) {
+    // ---------- Read ----------
+
+    public Comment get(long commentId) {
+        ValidationException.requirePositiveId(commentId, "Comment id");
+        return comments.findById(commentId)
+                .orElseThrow(() -> new NotFoundException("Comment " + commentId + " not found"));
+    }
+
+    /** Відгуки книги, новіші зверху. */
+    public List<Comment> listForBook(long bookId) {
+        ValidationException.requirePositiveId(bookId, "Book id");
         requireBook(bookId);
-        Comment comment = comments.findById(commentId)
-                .filter(c -> c.bookId() == bookId)
-                .orElseThrow(() -> new NotFoundException("Comment " + commentId + " not found for book " + bookId));
-        if (!canDelete(comment)) {
-            throw new BusinessRuleViolationException(
-                    "Comment " + commentId + " can be deleted only within " + describe(deleteWindow) + " after creation");
-        }
+        return comments.findByBookId(bookId);
+    }
+
+    // ---------- Update ----------
+
+    /** Змінює текст відгуку; дозволено лише протягом того самого вікна, що й видалення. */
+    public Comment editText(long commentId, String text) {
+        String t = validText(text);
+        Comment comment = get(commentId);
+        requireWindow(comment, "edited");
+        comments.updateText(commentId, t);
+        return new Comment(comment.id(), comment.bookId(), comment.author(), t, comment.createdAt());
+    }
+
+    // ---------- Delete ----------
+
+    /** Видаляє відгук і повертає його (для журналу). */
+    public Comment delete(long commentId) {
+        Comment comment = get(commentId);
+        requireWindow(comment, "deleted");
         comments.delete(commentId);
         return comment;
+    }
+
+    /** Видалення через вкладений маршрут /books/{bookId}/comments/{commentId}: відгук має належати книзі. */
+    public Comment delete(long bookId, long commentId) {
+        ValidationException.requirePositiveId(bookId, "Book id");
+        requireBook(bookId);
+        Comment comment = get(commentId);
+        if (comment.bookId() != bookId) {
+            throw new NotFoundException("Comment " + commentId + " not found for book " + bookId);
+        }
+        return delete(commentId);
     }
 
     /** Чи діє ще вікно видалення: now < createdAt + 24h. */
@@ -78,6 +114,27 @@ public class CommentService {
 
     public Duration deleteWindow() {
         return deleteWindow;
+    }
+
+    private void requireWindow(Comment comment, String action) {
+        if (!canDelete(comment)) {
+            throw new BusinessRuleViolationException("Comment " + comment.id() + " can be " + action
+                    + " only within " + describe(deleteWindow) + " after creation");
+        }
+    }
+
+    private static String validAuthor(String author) {
+        String a = author == null ? "" : author.strip();
+        if (a.isEmpty()) throw new ValidationException("Field 'author' is required");
+        if (a.length() > AUTHOR_MAX) throw new ValidationException("Field 'author' must be at most " + AUTHOR_MAX + " characters");
+        return a;
+    }
+
+    private static String validText(String text) {
+        String t = text == null ? "" : text.strip();
+        if (t.isEmpty()) throw new ValidationException("Field 'text' is required");
+        if (t.length() > TEXT_MAX) throw new ValidationException("Field 'text' must be at most " + TEXT_MAX + " characters");
+        return t;
     }
 
     /** 24h → "24 hours", 90m → "90 minutes". */

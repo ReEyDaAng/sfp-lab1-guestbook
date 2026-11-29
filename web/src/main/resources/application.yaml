@@ -1,4 +1,4 @@
-# Лаб 4: конфігурація Spring Boot. Будь-який параметр можна перевизначити
+# Лаб 4–5: конфігурація Spring Boot. Будь-який параметр можна перевизначити
 # аргументом командного рядка (--server.port=9090) або змінною середовища (SERVER_PORT=9090).
 
 spring:
@@ -12,8 +12,8 @@ spring:
     serialization:
       write-dates-as-timestamps: false   # Instant → "2026-11-29T19:31:21Z"
   mvc:
-    format:
-      date-time: iso
+    servlet:
+      load-on-startup: 1            # DispatcherServlet ініціалізується під час старту, а не на першому запиті
 
 server:
   port: 8081                        # Tomcat; за замовчуванням Spring Boot використовує 8080
@@ -24,7 +24,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info,beans,shutdown
+        include: health,info,beans,mappings,shutdown
   endpoint:
     shutdown:
       access: unrestricted          # POST /actuator/shutdown — коректна зупинка (демонстрація @PreDestroy)
@@ -44,3 +44,4 @@ logging:
     root: INFO
     ua.sumdu.bookcatalog: INFO
     org.springframework.web: WARN
+    org.springframework.web.servlet.DispatcherServlet: INFO   # рядки ініціалізації DispatcherServlet

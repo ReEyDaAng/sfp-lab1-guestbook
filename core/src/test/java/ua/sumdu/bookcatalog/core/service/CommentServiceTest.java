@@ -89,6 +89,35 @@ class CommentServiceTest {
     }
 
     @Test
+    void idsMustBePositive() {
+        assertThrows(ValidationException.class, () -> service.add(0, "Олена", "text"));
+        assertThrows(ValidationException.class, () -> service.get(-1));
+        assertThrows(ValidationException.class, () -> service.delete(-5));
+    }
+
+    @Test
+    void crudByCommentId() {
+        Comment c = service.add(2, "Олена", "Перша версія");
+        assertEquals(c, service.get(c.id()));
+        assertEquals(1, service.listForBook(2).size());
+        Comment edited = service.editText(c.id(), "  Друга версія ");
+        assertEquals("Друга версія", edited.text());
+        assertEquals("Друга версія", service.get(c.id()).text());
+        assertEquals(c.createdAt(), edited.createdAt(), "edit keeps creation time");
+        service.delete(c.id());
+        assertThrows(NotFoundException.class, () -> service.get(c.id()));
+    }
+
+    @Test
+    void editAfterWindowIsConflict() {
+        Comment c = service.add(1, "Олена", "text");
+        clock.now = T0.plus(Duration.ofHours(25));
+        var e = assertThrows(BusinessRuleViolationException.class, () -> service.editText(c.id(), "new"));
+        assertTrue(e.getMessage().contains("can be edited only within 24 hours"), e.getMessage());
+        assertThrows(ValidationException.class, () -> service.editText(c.id(), "   "), "text validated before rule");
+    }
+
+    @Test
     void deleteWindowIsConfigurable() {
         var shortWindow = new CommentService(repos.catalog, repos.commentRepo, clock, Duration.ofMinutes(30));
         Comment c = shortWindow.add(1, "Олена", "text");

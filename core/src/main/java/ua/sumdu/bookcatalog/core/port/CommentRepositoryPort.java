@@ -17,6 +17,9 @@ public interface CommentRepositoryPort {
     /** Зберігає відгук і повертає його з ідентифікатором, згенерованим сховищем. */
     Comment add(long bookId, String author, String text, Instant createdAt);
 
+    /** Замінює текст відгуку. @return true, якщо запис існував */
+    boolean updateText(long id, String text);
+
     /** @return true, якщо запис існував і був видалений */
     boolean delete(long id);
 }

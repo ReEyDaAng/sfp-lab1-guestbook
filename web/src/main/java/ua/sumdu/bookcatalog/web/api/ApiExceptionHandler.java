@@ -8,9 +8,11 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.NoHandlerFoundException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import ua.sumdu.bookcatalog.web.ApiError;
 import ua.sumdu.bookcatalog.web.ApiErrors;
@@ -18,7 +20,8 @@ import ua.sumdu.bookcatalog.web.ApiErrors;
 import java.util.stream.Collectors;
 
 /**
- * Централізована обробка помилок для всіх контролерів: та сама політика ApiErrors
+ * Централізована обробка помилок для всіх контролерів (ExceptionHandlerExceptionResolver викликає
+ * ці методи, коли контролер кидає виняток): та сама політика ApiErrors
  * (уніфікований JSON, WARN для 4xx, ERROR для 5xx), що й у Servlet/Javalin-версіях.
  */
 @RestControllerAdvice
@@ -28,6 +31,11 @@ public class ApiExceptionHandler {
     public ResponseEntity<ApiError> typeMismatch(MethodArgumentTypeMismatchException e, HttpServletRequest req) {
         String type = e.getRequiredType() == null ? "value" : e.getRequiredType().getSimpleName();
         return respond(req, 400, "Parameter '" + e.getName() + "' must be " + type + ", got '" + e.getValue() + "'", e);
+    }
+
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<ApiError> missingParam(MissingServletRequestParameterException e, HttpServletRequest req) {
+        return respond(req, 400, "Parameter '" + e.getParameterName() + "' is required", e);
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
@@ -49,7 +57,13 @@ public class ApiExceptionHandler {
                 .contentType(MediaType.APPLICATION_JSON).body(r.getBody());
     }
 
-    /** Spring Boot 3.2+: невідомий шлях доходить до обробника статики і завершується цим винятком. */
+    /** Жоден HandlerMapping не знайшов обробника (DispatcherServlet кидає виняток замість 404-сторінки). */
+    @ExceptionHandler(NoHandlerFoundException.class)
+    public ResponseEntity<ApiError> noHandler(NoHandlerFoundException e, HttpServletRequest req) {
+        return respond(req, 404, "Resource " + req.getRequestURI() + " not found", e);
+    }
+
+    /** Невідомий шлях дійшов до обробника статики (/** у WebConfig) і файл не знайдено. */
     @ExceptionHandler(NoResourceFoundException.class)
     public ResponseEntity<ApiError> noResource(NoResourceFoundException e, HttpServletRequest req) {
         return respond(req, 404, "Resource " + req.getRequestURI() + " not found", e);

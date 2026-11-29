@@ -67,6 +67,9 @@ class JdbcRepositoriesTest {
         Comment saved = comments.add(2, "Олена", "Чудова п'єса", at);
         assertEquals(saved, comments.findById(saved.id()).orElseThrow());
         assertEquals(saved, comments.findByBookId(2).get(0));
+        assertTrue(comments.updateText(saved.id(), "Оновлений текст"));
+        assertEquals("Оновлений текст", comments.findById(saved.id()).orElseThrow().text());
+        assertFalse(comments.updateText(99_999, "x"));
         assertTrue(comments.delete(saved.id()));
         assertFalse(comments.delete(saved.id()));
         assertTrue(comments.findById(saved.id()).isEmpty());

@@ -1,9 +1,33 @@
-### Лаб 4: перевірка маршрутів Spring Boot (VS Code REST Client / IntelliJ HTTP Client)
+### Лаб 4–5: перевірка маршрутів Spring MVC (VS Code REST Client / IntelliJ HTTP Client)
 @host = http://localhost:8081
 
 ### 0. Налаштування застосунку (application.yaml) і біни контейнера
 GET {{host}}/api/about
 Accept: application/json
+
+### 0b. Лаб 5: DispatcherServlet і таблиця маршрутів
+GET {{host}}/api/mvc
+
+### 0c. Лаб 5: CRUD відгуків через /comments
+POST {{host}}/comments
+Content-Type: application/json
+
+{"bookId": 2, "author": "Олена Коваль", "text": "Лісова пісня — найкраща драма-феєрія."}
+
+### 0d. Прочитати / оновити / видалити (id з Location попередньої відповіді)
+GET {{host}}/comments/2
+
+###
+PUT {{host}}/comments/2
+Content-Type: application/json
+
+{"text": "Оновлений текст відгуку"}
+
+###
+GET {{host}}/comments?bookId=2
+
+###
+DELETE {{host}}/comments/2
 
 ### 0a. Стан застосунку (Actuator)
 GET {{host}}/actuator/health
