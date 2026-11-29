@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<!--/* Спільні фрагменти сторінок. Підключаються через th:replace="~{fragments/header :: імʼя}". */-->
+<html xmlns:th="http://www.thymeleaf.org">
+
+<!--/* <head> із параметром: заголовок вкладки браузера */-->
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="|${title} · #{app.title}|">Каталог книг</title>
+    <link rel="stylesheet" th:href="@{/style.css}">
+</head>
+<body>
+
+<!--/* Шапка з навігацією; activePage підсвічує поточний пункт меню */-->
+<header th:fragment="header" class="topbar">
+    <div class="topbar-inner">
+        <a class="brand" th:href="@{/books}" th:text="#{app.title}">Каталог книг</a>
+        <nav>
+            <a th:href="@{/books}" th:text="#{nav.books}"
+               th:classappend="${activePage == 'books'} ? 'active'">Книги</a>
+            <a th:href="@{/books/add}" th:text="#{nav.add}"
+               th:classappend="${activePage == 'add'} ? 'active'">Додати книгу</a>
+        </nav>
+        <span class="lang" th:title="#{lang.hint}">
+            <span class="lang-code" th:text="${#strings.toUpperCase(#locale.language)}">UK</span>
+            <span th:text="#{lang.current}">Українська</span>
+        </span>
+    </div>
+</header>
+
+<!--/* Повідомлення після redirect (flash-атрибут, ключ локалізації + аргумент) */-->
+<div th:fragment="flash" th:if="${flash}" class="alert" th:classappend="${flash.type}"
+     th:text="#{__${flash.key}__(${flash.arg})}">Повідомлення</div>
+
+<footer th:fragment="footer" class="footer">
+    <span th:text="#{footer.text}">Лабораторна робота № 6</span>
+</footer>
+
+</body>
+</html>

@@ -1,4 +1,4 @@
-### Лаб 4–5: перевірка маршрутів Spring MVC (VS Code REST Client / IntelliJ HTTP Client)
+### Лаб 4–6 (REST API, лаб 6 — під префіксом /api): перевірка маршрутів Spring MVC (VS Code REST Client / IntelliJ HTTP Client)
 @host = http://localhost:8081
 
 ### 0. Налаштування застосунку (application.yaml) і біни контейнера
@@ -9,67 +9,67 @@ Accept: application/json
 GET {{host}}/api/mvc
 
 ### 0c. Лаб 5: CRUD відгуків через /comments
-POST {{host}}/comments
+POST {{host}}/api/comments
 Content-Type: application/json
 
 {"bookId": 2, "author": "Олена Коваль", "text": "Лісова пісня — найкраща драма-феєрія."}
 
 ### 0d. Прочитати / оновити / видалити (id з Location попередньої відповіді)
-GET {{host}}/comments/2
+GET {{host}}/api/comments/2
 
 ###
-PUT {{host}}/comments/2
+PUT {{host}}/api/comments/2
 Content-Type: application/json
 
 {"text": "Оновлений текст відгуку"}
 
 ###
-GET {{host}}/comments?bookId=2
+GET {{host}}/api/comments?bookId=2
 
 ###
-DELETE {{host}}/comments/2
+DELETE {{host}}/api/comments/2
 
 ### 0a. Стан застосунку (Actuator)
 GET {{host}}/actuator/health
 
 ### 1. Список книг: пагінація + сортування
-GET {{host}}/books?page=1&size=3&sort=year,desc
+GET {{host}}/api/books?page=1&size=3&sort=year,desc
 Accept: application/json
 
 ### 2. Пошук (query-параметр q)
-GET {{host}}/books?q=франко
+GET {{host}}/api/books?q=франко
 Accept: application/json
 
 ### 3. Сторінка книги (path-параметр id), JSON
-GET {{host}}/books/1
+GET {{host}}/api/books/1
 Accept: application/json
 
 ### 4. Додати відгук → 201 + Location
-POST {{host}}/books/1/comments
+POST {{host}}/api/books/1/comments
 Content-Type: application/json
 
 {"author": "Олена Коваль", "text": "Перечитала «Кобзар» — відкриваю нові смисли щоразу."}
 
 ### 5. Видалити щойно створений відгук → 204 (id з Location попередньої відповіді)
-DELETE {{host}}/books/1/comments/2
+DELETE {{host}}/api/books/1/comments/2
 
 ### 6. Видалити відгук, старший за 24 години → 409
-DELETE {{host}}/books/1/comments/1
+DELETE {{host}}/api/books/1/comments/1
 
 ### 7. Нечисловий query-параметр → 400 (валідатор Javalin)
-GET {{host}}/books?page=abc
+GET {{host}}/api/books?page=abc
 
 ### 8. Нечисловий path-параметр → 400
-GET {{host}}/books/abc
+GET {{host}}/api/books/abc
 
 ### 9. Книги немає → 404
-GET {{host}}/books/999
+GET {{host}}/api/books/999
 
 ### 10. Непідтримуваний метод → 405 + Allow
-PUT {{host}}/books/1
+PUT {{host}}/api/books/1
 
 ### 11. Тіло не JSON → 415
-POST {{host}}/books/1/comments
+POST {{host}}/api/books/1/comments
 Content-Type: application/x-www-form-urlencoded
 
 author=Ann&text=hi

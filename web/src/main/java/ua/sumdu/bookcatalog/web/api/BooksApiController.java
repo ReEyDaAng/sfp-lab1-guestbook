@@ -30,22 +30,22 @@ import java.time.Duration;
 import java.time.Instant;
 
 /**
- * REST API каталогу (замість BooksApiServlet). Маршрути — анотації @RequestMapping/@GetMapping/…,
+ * REST API каталогу для зовнішніх клієнтів (лаб 6: перенесено на /api/books, HTML-сторінки — у ui.BooksPageController). Маршрути — анотації @RequestMapping/@GetMapping/…,
  * параметри — @PathVariable/@RequestParam/@RequestBody, JSON — через HttpMessageConverter (Jackson).
  * Ін'єкція через конструктор: Spring передає біни сервісів і налаштувань; поля final,
  * тож контролер неможливо створити без залежностей, а в тестах їх легко передати вручну.
  */
 @RestController
-@RequestMapping(value = "/books", produces = MediaType.APPLICATION_JSON_VALUE)
-public class BooksController {
+@RequestMapping(value = "/api/books", produces = MediaType.APPLICATION_JSON_VALUE)
+public class BooksApiController {
 
-    private static final Logger log = LoggerFactory.getLogger(BooksController.class);
+    private static final Logger log = LoggerFactory.getLogger(BooksApiController.class);
 
     private final CatalogService catalog;
     private final CommentService comments;
     private final CatalogProperties props;
 
-    public BooksController(CatalogService catalog, CommentService comments, CatalogProperties props) {
+    public BooksApiController(CatalogService catalog, CommentService comments, CatalogProperties props) {
         this.catalog = catalog;
         this.comments = comments;
         this.props = props;
@@ -61,7 +61,7 @@ public class BooksController {
         return catalog.search(q, PageRequest.of(page, pageSize, sort));
     }
 
-    /** GET /books/{id} з Accept: application/json; HTML-варіант обслуговує BookPageController. */
+    /** GET /api/books/{id}: книга з коментарями. */
     @GetMapping("/{id}")
     public ResponseEntity<BookPageView> book(@PathVariable long id) {
         BookDetails details = catalog.getBook(id);
@@ -75,7 +75,7 @@ public class BooksController {
         Comment c = comments.add(id, body.author(), body.text());
         log.info("Comment created: id={}, bookId={}, author='{}', length={}",
                 c.id(), c.bookId(), c.author(), c.text().length());
-        return ResponseEntity.created(URI.create("/books/" + id + "/comments/" + c.id()))
+        return ResponseEntity.created(URI.create("/api/books/" + id + "/comments/" + c.id()))
                 .body(ApiModels.view(c, comments));
     }
 

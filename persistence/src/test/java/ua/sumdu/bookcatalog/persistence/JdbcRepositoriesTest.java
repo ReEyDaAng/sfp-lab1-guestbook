@@ -62,6 +62,15 @@ class JdbcRepositoriesTest {
     }
 
     @Test
+    void addBookAssignsIdAndIsSearchable() {
+        Book b = catalog.add("Енеїда", "Іван Котляревський", 1798);
+        assertTrue(b.id() > 18);
+        assertEquals(b, catalog.findById(b.id()).orElseThrow());
+        assertEquals(19, catalog.search(null, PageRequest.of(1, 50, null)).totalItems());
+        assertEquals(1, catalog.search("котляревський", PageRequest.of(1, 10, null)).totalItems());
+    }
+
+    @Test
     void commentRoundTrip() {
         Instant at = Instant.parse("2026-11-29T12:00:00Z");
         Comment saved = comments.add(2, "Олена", "Чудова п'єса", at);

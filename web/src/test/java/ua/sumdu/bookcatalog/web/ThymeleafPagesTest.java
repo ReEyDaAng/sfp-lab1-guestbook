@@ -1,0 +1,128 @@
+package ua.sumdu.bookcatalog.web;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.util.Locale;
+
+import static org.hamcrest.Matchers.allOf;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.matchesPattern;
+import static org.hamcrest.Matchers.not;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
+
+/** Серверний рендеринг Thymeleaf: контролер → Model → шаблон; форми; умовні елементи; i18n. */
+@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:pages-test;DB_CLOSE_DELAY=-1")
+@AutoConfigureMockMvc
+class ThymeleafPagesTest {
+
+    private static final Locale UK = Locale.forLanguageTag("uk");
+
+    @Autowired
+    private MockMvc mvc;
+
+    @Test
+    void booksPageRendersCollectionFromModel() throws Exception {
+        mvc.perform(get("/books").param("sort", "year,desc").locale(UK))
+                .andExpect(status().isOk())
+                .andExpect(view().name("books"))
+                .andExpect(model().attribute("books", hasSize(10)))
+                .andExpect(content().string(allOf(
+                        containsString("<h1>Список книг</h1>"),
+                        containsString("Effective Java"),
+                        containsString("class=\"topbar\""))));      // фрагмент header підключено
+    }
+
+    @Test
+    void emptyCollectionShowsNoBooksMessage() throws Exception {
+        mvc.perform(get("/books").param("q", "немає-такої-книги").locale(UK))
+                .andExpect(model().attribute("books", hasSize(0)))
+                .andExpect(content().string(allOf(containsString("Немає книг"), not(containsString("<table")))));
+    }
+
+    @Test
+    void interfaceIsLocalizedByAcceptLanguage() throws Exception {
+        mvc.perform(get("/books").header("Accept-Language", "en-US,en;q=0.9"))
+                .andExpect(content().string(allOf(containsString("<h1>Books</h1>"), containsString("Add a book"))));
+        mvc.perform(get("/books").header("Accept-Language", "uk-UA,uk;q=0.9"))
+                .andExpect(content().string(containsString("<h1>Список книг</h1>")));
+        mvc.perform(get("/books").header("Accept-Language", "de-DE")) // непідтримувана мова → українська
+                .andExpect(content().string(containsString("<h1>Список книг</h1>")));
+    }
+
+    @Test
+    void addFormBindsFieldsToBookObject() throws Exception {
+        mvc.perform(get("/books/add").locale(UK))
+                .andExpect(view().name("book-form"))
+                .andExpect(model().attributeExists("book"))
+                .andExpect(content().string(allOf(
+                        containsString("id=\"title\" name=\"title\""),
+                        containsString("id=\"year\" name=\"year\""))));
+    }
+
+    @Test
+    void validFormRedirectsToNewBookWithFlash() throws Exception {
+        String url = mvc.perform(post("/books/add").locale(UK)
+                        .param("title", "Енеїда").param("author", "Іван Котляревський").param("year", "1798"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrlPattern("/books/*"))
+                .andExpect(flash().attributeExists("flash"))
+                .andReturn().getResponse().getRedirectedUrl();
+        mvc.perform(get(url).locale(UK)).andExpect(content().string(containsString("Енеїда")));
+    }
+
+    @Test
+    void invalidFormIsShownAgainWithLocalizedErrors() throws Exception {
+        mvc.perform(post("/books/add").locale(UK).param("title", " ").param("author", "Автор").param("year", "abc"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("book-form"))
+                .andExpect(model().attributeHasFieldErrors("book", "title", "year"))
+                .andExpect(content().string(allOf(
+                        containsString("Вкажіть назву книги"),
+                        containsString("Рік має бути цілим числом"),
+                        containsString("value=\"Автор\""))));          // введене значення збережено
+        mvc.perform(post("/books/add").locale(Locale.ENGLISH).param("title", "").param("author", "A").param("year", "1"))
+                .andExpect(content().string(containsString("Please enter the title")));
+    }
+
+    @Test
+    void futureYearRejectedByCoreRule() throws Exception {
+        mvc.perform(post("/books/add").locale(UK).param("title", "T").param("author", "A").param("year", "3000"))
+                .andExpect(view().name("book-form"))
+                .andExpect(content().string(containsString("Каталог відхилив дані")));
+    }
+
+    @Test
+    void bookPageAndErrorPage() throws Exception {
+        mvc.perform(get("/books/1").locale(UK))
+                .andExpect(view().name("book"))
+                .andExpect(content().string(allOf(containsString("Кобзар"), containsString("видалення вже недоступне"))));
+        mvc.perform(get("/books/999").locale(UK))
+                .andExpect(status().isNotFound())
+                .andExpect(view().name("error"))
+                .andExpect(content().string(containsString("Сторінку не знайдено")));
+    }
+
+    @Test
+    void commentFormOnBookPage() throws Exception {
+        mvc.perform(post("/books/2/comments").locale(UK).param("author", "Олена").param("text", "Чудово"))
+                .andExpect(redirectedUrl("/books/2"));
+        mvc.perform(post("/books/2/comments").locale(UK).param("author", "").param("text", ""))
+                .andExpect(view().name("book"))
+                .andExpect(content().string(containsString("Вкажіть своє ім&#39;я"))); // Thymeleaf екранує апостроф
+        mvc.perform(post("/books/1/comments/1/delete").locale(UK))
+                .andExpect(flash().attribute("flash", org.hamcrest.Matchers.hasToString(matchesPattern(".*commentDeleteDenied.*"))));
+    }
+}

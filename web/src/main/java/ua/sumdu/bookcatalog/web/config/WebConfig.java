@@ -8,9 +8,7 @@ import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.ViewControllerRegistry;
-import org.springframework.web.servlet.config.annotation.ViewResolverRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
-import org.springframework.web.servlet.view.InternalResourceViewResolver;
 import ua.sumdu.bookcatalog.web.support.RequestLoggingInterceptor;
 
 import java.util.List;
@@ -21,8 +19,9 @@ import java.util.List;
  * {@code @EnableWebMvc} імпортує DelegatingWebMvcConfiguration — повну MVC-інфраструктуру
  * (RequestMappingHandlerMapping, RequestMappingHandlerAdapter, ExceptionHandlerExceptionResolver тощо).
  * При цьому автоконфігурація MVC Spring Boot (WebMvcAutoConfiguration) вимикається, тож усе,
- * що раніше Boot робив сам, задається тут явно: статичні ресурси, сторінка "/", view resolver,
- * налаштований Jackson і перехоплювачі. Сам DispatcherServlet і далі реєструє
+ * що раніше Boot робив сам, задається тут явно: статичні ресурси, сторінка "/",
+ * налаштований Jackson і перехоплювачі. View-імена (лаб 6) розв'язує ThymeleafViewResolver —
+ * його створює ThymeleafAutoConfiguration, яка від @EnableWebMvc не залежить. Сам DispatcherServlet і далі реєструє
  * DispatcherServletAutoConfiguration — вона від @EnableWebMvc не залежить.
  */
 @Configuration
@@ -50,16 +49,10 @@ public class WebConfig implements WebMvcConfigurer {
         registry.addResourceHandler("/**").addResourceLocations("classpath:/static/");
     }
 
-    /** GET / → index.html (замість welcome page автоконфігурації). */
+    /** GET / → перенаправлення на список книг. */
     @Override
     public void addViewControllers(ViewControllerRegistry registry) {
-        registry.addViewController("/").setViewName("forward:/index.html");
-    }
-
-    /** Розв'язує view-імена виду "forward:/book.html", які повертає BookPageController. */
-    @Override
-    public void configureViewResolvers(ViewResolverRegistry registry) {
-        registry.viewResolver(new InternalResourceViewResolver());
+        registry.addRedirectViewController("/", "/books");
     }
 
     /**

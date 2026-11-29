@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head th:replace="~{fragments/header :: head(#{form.title})}">
+    <title>Нова книга</title>
+</head>
+<body>
+<header th:replace="~{fragments/header :: header}"></header>
+
+<main>
+    <h1 th:text="#{form.title}">Нова книга</h1>
+    <p class="muted" th:text="#{form.subtitle}">Заповніть дані книги.</p>
+
+    <!--/* Form binding: th:object задає об'єкт форми з моделі, th:field="*{поле}" —
+           генерує id, name і value та після помилки показує введене значення */-->
+    <form class="card form" th:action="@{/books/add}" th:object="${book}" method="post" novalidate>
+
+        <div class="alert error" th:if="${#fields.hasAnyErrors()}">
+            <b th:text="#{form.errors}">Виправте помилки у формі</b>
+            <ul th:if="${#fields.hasGlobalErrors()}">
+                <li th:each="err : ${#fields.globalErrors()}" th:text="${err}">Помилка</li>
+            </ul>
+        </div>
+
+        <label for="title"><span th:text="#{form.field.title}">Назва</span> *</label>
+        <input type="text" th:field="*{title}" th:errorclass="invalid" maxlength="200">
+        <p class="field-error" th:if="${#fields.hasErrors('title')}" th:errors="*{title}">Помилка назви</p>
+
+        <label for="author"><span th:text="#{form.field.author}">Автор</span> *</label>
+        <input type="text" th:field="*{author}" th:errorclass="invalid" maxlength="200">
+        <p class="field-error" th:if="${#fields.hasErrors('author')}" th:errors="*{author}">Помилка автора</p>
+
+        <label for="year"><span th:text="#{form.field.year}">Рік видання</span> *</label>
+        <input type="text" inputmode="numeric" th:field="*{year}" th:errorclass="invalid" class="short">
+        <p class="field-error" th:if="${#fields.hasErrors('year')}" th:errors="*{year}">Помилка року</p>
+
+        <div class="actions">
+            <button type="submit" th:text="#{form.add}">Додати книгу</button>
+            <a class="button secondary" th:href="@{/books}" th:text="#{form.cancel}">Скасувати</a>
+        </div>
+    </form>
+</main>
+
+<footer th:replace="~{fragments/header :: footer}"></footer>
+</body>
+</html>

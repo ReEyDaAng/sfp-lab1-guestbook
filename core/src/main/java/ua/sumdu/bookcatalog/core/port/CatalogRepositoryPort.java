@@ -16,4 +16,7 @@ public interface CatalogRepositoryPort {
     Page<Book> search(String query, PageRequest request);
 
     Optional<Book> findById(long id);
+
+    /** Лаб 6: зберігає нову книгу і повертає її з ідентифікатором, згенерованим сховищем. */
+    Book add(String title, String author, int year);
 }

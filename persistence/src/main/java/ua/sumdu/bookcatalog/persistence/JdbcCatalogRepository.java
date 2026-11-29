@@ -13,6 +13,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -75,6 +76,24 @@ public class JdbcCatalogRepository implements CatalogRepositoryPort {
             }
         } catch (SQLException e) {
             throw new RepositoryException("Failed to load book " + id, e);
+        }
+    }
+
+    @Override
+    public Book add(String title, String author, int year) {
+        String sql = "INSERT INTO books (title, author, published_year) VALUES (?, ?, ?)";
+        try (Connection c = dataSource.getConnection();
+             PreparedStatement ps = c.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setString(1, title);
+            ps.setString(2, author);
+            ps.setInt(3, year);
+            ps.executeUpdate();
+            try (ResultSet keys = ps.getGeneratedKeys()) {
+                keys.next();
+                return new Book(keys.getLong(1), title, author, year);
+            }
+        } catch (SQLException e) {
+            throw new RepositoryException("Failed to add book", e);
         }
     }
 

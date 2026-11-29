@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head th:replace="~{fragments/header :: head(${book.title})}">
+    <title>Книга</title>
+</head>
+<body>
+<header th:replace="~{fragments/header :: header}"></header>
+
+<main>
+    <p><a th:href="@{/books}" th:text="#{book.back}">← До списку книг</a></p>
+    <div th:replace="~{fragments/header :: flash}"></div>
+
+    <section class="card">
+        <h1 th:text="${book.title}">Кобзар</h1>
+        <p class="muted">
+            <span th:text="${book.author}">Тарас Шевченко</span> ·
+            <span th:text="#{book.year(${book.year})}">Рік видання: 1840</span>
+        </p>
+    </section>
+
+    <h2 th:text="#{comments.title(${#lists.size(comments)})}">Відгуки (0)</h2>
+    <p class="muted" th:text="#{comments.rule(${deleteWindowHours})}">Відгук можна видалити протягом 24 год.</p>
+
+    <p class="card empty" th:if="${#lists.isEmpty(comments)}" th:text="#{comments.empty}">Ще немає відгуків.</p>
+
+    <div class="card comment" th:each="c : ${comments}">
+        <div class="muted">
+            <b th:text="${c.author}">Автор</b> · #<span th:text="${c.id}">1</span> ·
+            <span th:text="${#temporals.format(c.createdAt, 'dd.MM.yyyy HH:mm')}">01.01.2026 10:00</span>
+        </div>
+        <div class="text" th:text="${c.text}">Текст відгуку</div>
+        <!--/* Кнопка видалення лише поки діє вікно 24 год (th:if), інакше — підказка (th:unless) */-->
+        <form th:if="${c.deletable}" method="post"
+              th:action="@{/books/{id}/comments/{cid}/delete(id=${book.id}, cid=${c.id})}">
+            <button type="submit" class="danger" th:text="#{comments.delete}">Видалити</button>
+        </form>
+        <span class="muted small" th:unless="${c.deletable}" th:text="#{comments.locked}">видалення недоступне</span>
+    </div>
+
+    <h2 th:text="#{comment.form.title}">Додати відгук</h2>
+    <form class="card form" th:action="@{/books/{id}/comments(id=${book.id})}" th:object="${commentForm}"
+          method="post" novalidate>
+        <label for="author" th:text="#{comment.field.author}">Ваше ім'я</label>
+        <input type="text" th:field="*{author}" th:errorclass="invalid" maxlength="64">
+        <p class="field-error" th:if="${#fields.hasErrors('author')}" th:errors="*{author}">Помилка</p>
+
+        <label for="text" th:text="#{comment.field.text}">Відгук</label>
+        <textarea th:field="*{text}" th:errorclass="invalid" maxlength="1000"></textarea>
+        <p class="field-error" th:if="${#fields.hasErrors('text')}" th:errors="*{text}">Помилка</p>
+
+        <div class="actions">
+            <button type="submit" th:text="#{comment.submit}">Надіслати</button>
+        </div>
+    </form>
+</main>
+
+<footer th:replace="~{fragments/header :: footer}"></footer>
+</body>
+</html>

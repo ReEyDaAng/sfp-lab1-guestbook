@@ -8,7 +8,7 @@ import ua.sumdu.bookcatalog.core.port.CatalogRepositoryPort;
 import ua.sumdu.bookcatalog.core.port.CommentRepositoryPort;
 import ua.sumdu.bookcatalog.core.service.CatalogService;
 import ua.sumdu.bookcatalog.core.service.CommentService;
-import ua.sumdu.bookcatalog.web.api.BooksController;
+import ua.sumdu.bookcatalog.web.api.BooksApiController;
 import ua.sumdu.bookcatalog.web.config.CatalogProperties;
 import ua.sumdu.bookcatalog.web.support.BeanInventory;
 
@@ -69,9 +69,9 @@ class ApplicationContextTest {
 
     @Test
     void controllerReceivesDependenciesAndInventoryListsOurBeans() {
-        assertNotNull(context.getBean(BooksController.class));
+        assertNotNull(context.getBean(BooksApiController.class));
         var names = context.getBean(BeanInventory.class).applicationBeans().stream().map(BeanInventory.BeanInfo::name).toList();
-        assertTrue(names.containsAll(java.util.List.of("booksController", "catalogService", "commentService", "clock",
+        assertTrue(names.containsAll(java.util.List.of("booksApiController", "booksPageController", "catalogService", "commentService", "clock",
                 "jdbcCatalogRepository", "jdbcCommentRepository", "schemaInitializer")), names.toString());
     }
 }

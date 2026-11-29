@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head th:replace="~{fragments/header :: head(#{books.title})}">
+    <title>Список книг</title>
+</head>
+<body>
+<header th:replace="~{fragments/header :: header}"></header>
+
+<main>
+    <div th:replace="~{fragments/header :: flash}"></div>
+    <h1 th:text="#{books.title}">Список книг</h1>
+
+    <form class="card toolbar" th:action="@{/books}" method="get">
+        <input type="search" name="q" th:value="${q}" th:placeholder="#{books.search.placeholder}" maxlength="100">
+        <label><span th:text="#{books.sort}">Сортування</span>
+            <select name="sort">
+                <option value="title" th:selected="${sort == 'title'}" th:text="#{books.sort.title}">Назва А–Я</option>
+                <option value="title,desc" th:selected="${sort == 'title,desc'}" th:text="#{books.sort.titleDesc}">Назва Я–А</option>
+                <option value="author" th:selected="${sort == 'author'}" th:text="#{books.sort.author}">Автор</option>
+                <option value="year" th:selected="${sort == 'year'}" th:text="#{books.sort.year}">Рік ↑</option>
+                <option value="year,desc" th:selected="${sort == 'year,desc'}" th:text="#{books.sort.yearDesc}">Рік ↓</option>
+            </select>
+        </label>
+        <button type="submit" th:text="#{books.search.button}">Знайти</button>
+    </form>
+
+    <!--/* Умовний елемент: колекція порожня → «Немає книг» */-->
+    <div class="card empty" th:if="${#lists.isEmpty(books)}">
+        <h2 th:text="#{books.empty}">Немає книг</h2>
+        <p th:unless="${#strings.isEmpty(q)}" th:text="#{books.empty.query(${q})}">За запитом нічого не знайдено.</p>
+        <p class="muted" th:text="#{books.empty.hint}">Спробуйте інший запит або додайте нову книгу.</p>
+        <a class="button" th:href="@{/books/add}" th:text="#{form.add}">Додати книгу</a>
+    </div>
+
+    <!--/* Інакше — таблиця: th:each по колекції books з моделі */-->
+    <th:block th:unless="${#lists.isEmpty(books)}">
+        <p class="muted" th:text="#{books.total(${page.totalItems})}">Знайдено книг: 18</p>
+        <table class="card">
+            <thead>
+            <tr>
+                <th th:text="#{books.col.no}">№</th>
+                <th th:text="#{books.col.title}">Назва</th>
+                <th th:text="#{books.col.author}">Автор</th>
+                <th th:text="#{books.col.year}">Рік</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="b, st : ${books}">
+                <td th:text="${(page.page - 1) * page.size + st.count}">1</td>
+                <td><a th:href="@{/books/{id}(id=${b.id})}" th:text="${b.title}">Кобзар</a></td>
+                <td th:text="${b.author}">Тарас Шевченко</td>
+                <td th:text="${b.year}">1840</td>
+            </tr>
+            </tbody>
+        </table>
+
+        <nav class="pager" th:if="${page.totalPages > 1}">
+            <a class="button secondary" th:if="${page.page > 1}"
+               th:href="@{/books(page=${page.page - 1}, q=${q}, sort=${sort})}" th:text="#{books.prev}">← Назад</a>
+            <span th:text="#{books.pager(${page.page}, ${page.totalPages})}">Сторінка 1 з 2</span>
+            <a class="button secondary" th:if="${page.page < page.totalPages}"
+               th:href="@{/books(page=${page.page + 1}, q=${q}, sort=${sort})}" th:text="#{books.next}">Далі →</a>
+        </nav>
+    </th:block>
+</main>
+
+<footer th:replace="~{fragments/header :: footer}"></footer>
+</body>
+</html>

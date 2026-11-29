@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<!--/* Сторінка помилки: рендерить UiExceptionHandler (помилки сторінок) і BasicErrorController
+       Spring Boot (невідомі адреси). Обидва кладуть у модель status, error, message, path. */-->
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head th:replace="~{fragments/header :: head(#{error.title})}">
+    <title>Помилка</title>
+</head>
+<body>
+<header th:replace="~{fragments/header :: header}"></header>
+
+<main>
+    <section class="card error-page">
+        <div class="error-code" th:text="${status}">404</div>
+        <h1 th:text="${#messages.msgOrNull('error.' + status)} ?: #{error.default}">Сторінку не знайдено.</h1>
+        <p class="muted" th:if="${!#strings.isEmpty(message)}" th:text="${message}">Деталі</p>
+        <p class="muted small" th:text="${path}">/books/999</p>
+        <a class="button" th:href="@{/books}" th:text="#{error.back}">Повернутися до списку книг</a>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/header :: footer}"></footer>
+</body>
+</html>

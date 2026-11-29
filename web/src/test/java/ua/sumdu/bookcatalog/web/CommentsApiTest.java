@@ -26,17 +26,17 @@ class CommentsApiTest {
 
     @Test
     void fullCrudCycle() throws Exception {
-        String location = mvc.perform(post("/comments").contentType(MediaType.APPLICATION_JSON)
+        String location = mvc.perform(post("/api/comments").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"bookId\":3,\"author\":\"Олена\",\"text\":\"Перша версія\"}"))
                 .andExpect(status().isCreated())
-                .andExpect(header().string("Location", matchesPattern("/comments/\\d+")))
+                .andExpect(header().string("Location", matchesPattern("/api/comments/\\d+")))
                 .andExpect(jsonPath("$.bookId").value(3))
                 .andExpect(jsonPath("$.createdAt", matchesPattern("\\d{4}-\\d{2}-\\d{2}T.*Z"))) // ISO, не число
                 .andReturn().getResponse().getHeader("Location");
 
         mvc.perform(get(location)).andExpect(status().isOk()).andExpect(jsonPath("$.text").value("Перша версія"));
-        mvc.perform(get("/comments").param("bookId", "3")).andExpect(jsonPath("$.length()").value(1));
-        mvc.perform(get("/books/3").accept(MediaType.APPLICATION_JSON))
+        mvc.perform(get("/api/comments").param("bookId", "3")).andExpect(jsonPath("$.length()").value(1));
+        mvc.perform(get("/api/books/3").accept(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.comments[0].text").value("Перша версія"));
 
         mvc.perform(put(location).contentType(MediaType.APPLICATION_JSON).content("{\"text\":\"Друга версія\"}"))
@@ -48,16 +48,16 @@ class CommentsApiTest {
 
     @Test
     void businessRulesFromCore() throws Exception {
-        mvc.perform(post("/comments").contentType(MediaType.APPLICATION_JSON).content("{\"author\":\"a\",\"text\":\"b\"}"))
+        mvc.perform(post("/api/comments").contentType(MediaType.APPLICATION_JSON).content("{\"author\":\"a\",\"text\":\"b\"}"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("Field 'bookId' is required"));
-        mvc.perform(post("/comments").contentType(MediaType.APPLICATION_JSON).content("{\"bookId\":1,\"author\":\" \",\"text\":\"b\"}"))
+        mvc.perform(post("/api/comments").contentType(MediaType.APPLICATION_JSON).content("{\"bookId\":1,\"author\":\" \",\"text\":\"b\"}"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("Field 'author' is required"));
-        mvc.perform(post("/comments").contentType(MediaType.APPLICATION_JSON).content("{\"bookId\":-1,\"author\":\"a\",\"text\":\"b\"}"))
+        mvc.perform(post("/api/comments").contentType(MediaType.APPLICATION_JSON).content("{\"bookId\":-1,\"author\":\"a\",\"text\":\"b\"}"))
                 .andExpect(status().isBadRequest());
-        mvc.perform(post("/comments").contentType(MediaType.APPLICATION_JSON).content("{\"bookId\":999,\"author\":\"a\",\"text\":\"b\"}"))
+        mvc.perform(post("/api/comments").contentType(MediaType.APPLICATION_JSON).content("{\"bookId\":999,\"author\":\"a\",\"text\":\"b\"}"))
                 .andExpect(status().isNotFound());
-        mvc.perform(put("/comments/1").contentType(MediaType.APPLICATION_JSON).content("{\"text\":\"x\"}"))
+        mvc.perform(put("/api/comments/1").contentType(MediaType.APPLICATION_JSON).content("{\"text\":\"x\"}"))
                 .andExpect(status().isConflict()); // seed-відгук старший за 24 години
-        mvc.perform(get("/comments")).andExpect(status().isBadRequest()); // немає bookId
+        mvc.perform(get("/api/comments")).andExpect(status().isBadRequest()); // немає bookId
     }
 }

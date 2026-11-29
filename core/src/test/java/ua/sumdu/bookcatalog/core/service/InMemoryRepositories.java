@@ -33,6 +33,14 @@ class InMemoryRepositories {
         public Optional<Book> findById(long id) {
             return Optional.ofNullable(books.get(id));
         }
+
+        @Override
+        public Book add(String title, String author, int year) {
+            long id = books.keySet().stream().mapToLong(Long::longValue).max().orElse(0) + 1;
+            Book b = new Book(id, title, author, year);
+            books.put(id, b);
+            return b;
+        }
     };
 
     final CommentRepositoryPort commentRepo = new CommentRepositoryPort() {

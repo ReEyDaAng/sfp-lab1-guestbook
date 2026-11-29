@@ -1,28 +1,61 @@
 * { box-sizing: border-box; }
-body { font-family: "Segoe UI", Arial, sans-serif; background: #f4f6f8; color: #222; margin: 0; }
-main { max-width: 860px; margin: 28px auto; padding: 0 16px; }
-h1 { margin: 0 0 16px; font-size: 26px; }
+body { font-family: "Segoe UI", Arial, sans-serif; background: #f4f6f8; color: #222; margin: 0;
+       min-height: 100vh; display: flex; flex-direction: column; }
+main { width: 100%; max-width: 860px; margin: 24px auto; padding: 0 16px; flex: 1; }
+h1 { margin: 0 0 14px; font-size: 26px; }
 h2 { font-size: 19px; margin: 24px 0 10px; }
 a { color: #2f6fde; }
+
+/* шапка (fragments/header :: header) */
+.topbar { background: #1f2a44; color: #fff; }
+.topbar-inner { max-width: 860px; margin: 0 auto; padding: 12px 16px; display: flex; align-items: center; gap: 24px; }
+.brand { color: #fff; font-weight: 700; font-size: 18px; text-decoration: none; }
+.topbar nav { display: flex; gap: 6px; flex: 1; }
+.topbar nav a { color: #cfd8ea; text-decoration: none; padding: 6px 12px; border-radius: 6px; }
+.topbar nav a.active, .topbar nav a:hover { background: #33416a; color: #fff; }
+.lang { font-size: 13px; color: #cfd8ea; display: flex; align-items: center; gap: 6px; }
+.lang-code { background: #f2c94c; color: #1f2a44; font-weight: 700; border-radius: 4px; padding: 1px 6px; }
+
+.footer { text-align: center; color: #8a939b; font-size: 13px; padding: 16px; }
+
 .card { background: #fff; border: 1px solid #dde2e6; border-radius: 8px; padding: 14px 16px; }
 .muted { color: #6b7680; font-size: 14px; }
-.error { color: #c62828; }
-.ok { color: #2e7d32; }
-.toolbar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.small { font-size: 12px; }
+.toolbar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
 .toolbar input { flex: 1 1 260px; }
 .toolbar label { font-size: 14px; color: #444; display: flex; gap: 6px; align-items: center; }
 input, textarea, select { padding: 7px 9px; border: 1px solid #c4ccd3; border-radius: 6px; font: inherit; }
-form.card input, form.card textarea { width: 100%; margin: 4px 0 10px; }
-form.card label { font-weight: 600; }
 textarea { min-height: 80px; resize: vertical; }
-button { background: #2f6fde; color: #fff; border: 0; border-radius: 6px; padding: 8px 16px; font: inherit; cursor: pointer; }
-button:disabled { opacity: .45; cursor: default; }
+
+/* форми (th:object / th:field) */
+form.form label { display: block; font-weight: 600; margin-top: 10px; }
+form.form input, form.form textarea { width: 100%; margin-top: 4px; }
+form.form input.short { width: 140px; }
+input.invalid, textarea.invalid { border-color: #c62828; background: #fff6f6; }
+.field-error { color: #c62828; font-size: 13px; margin: 4px 0 0; }
+.actions { display: flex; gap: 10px; align-items: center; margin-top: 16px; }
+
+button, .button { display: inline-block; background: #2f6fde; color: #fff; border: 0; border-radius: 6px;
+                  padding: 8px 16px; font: inherit; cursor: pointer; text-decoration: none; }
+.button.secondary { background: #e8edf5; color: #2f3b52; }
 button.danger { background: #fff; color: #c62828; border: 1px solid #e0a3a3; padding: 4px 10px; font-size: 13px; margin-top: 8px; }
+
+/* повідомлення (fragments/header :: flash) */
+.alert { border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; border: 1px solid; }
+.alert.ok { background: #edf7ee; border-color: #b7dfbb; color: #1e5f24; }
+.alert.error { background: #fdecec; border-color: #f0b8b8; color: #8e1c1c; }
+.alert ul { margin: 6px 0 0; padding-left: 20px; }
+
 table { width: 100%; border-collapse: collapse; padding: 0; overflow: hidden; }
 th, td { text-align: left; padding: 9px 14px; border-bottom: 1px solid #eef1f3; }
 th { background: #f8fafb; font-size: 14px; color: #555; }
 td:first-child, th:first-child { width: 48px; color: #888; }
 .pager { display: flex; gap: 14px; align-items: center; justify-content: center; margin: 16px 0; }
+
+.empty { text-align: center; padding: 28px 16px; }
+.empty h2 { margin-top: 0; }
 .comment { margin-bottom: 10px; }
-.comment > div:nth-child(2) { margin-top: 4px; white-space: pre-wrap; }
-#status { margin-left: 12px; }
+.comment .text { margin-top: 4px; white-space: pre-wrap; }
+
+.error-page { text-align: center; padding: 32px 16px; }
+.error-code { font-size: 56px; font-weight: 700; color: #c62828; line-height: 1; margin-bottom: 8px; }

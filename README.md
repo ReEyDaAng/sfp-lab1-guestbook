@@ -1,9 +1,32 @@
-# Каталог книг: Spring MVC на Spring Boot (Maven multi-module core / persistence / web + JDBC/H2)
+# Каталог книг: Spring MVC + Thymeleaf на Spring Boot (Maven multi-module core / persistence / web + JDBC/H2)
 
 Дисципліна «Сучасні фреймворки програмування».
-Гілки: `lab2` — Servlet API, `lab3-javalin` — Javalin, `lab4-spring` — Spring Core & Boot, **`lab5-mvc` — Spring MVC** (ця гілка).
+Гілки: `lab2` — Servlet API, `lab3-javalin` — Javalin, `lab4-spring` — Spring Core & Boot, `lab5-mvc` — Spring MVC, **`lab6-thymeleaf` — Thymeleaf** (ця гілка).
 Каталог книг із відгуками, пошуком, пагінацією та видаленням відгуку за бізнес-правилом.
 Архітектурні правила перевіряються ArchUnit-тестами.
+
+## Лабораторна № 6: Thymeleaf
+
+Серверний рендеринг HTML: `ui/BooksPageController` кладе дані в `Model` і повертає ім'я шаблону.
+
+| Адреса | Шаблон | Що показує |
+|---|---|---|
+| `GET /books?q=&page=&sort=` | `books.html` | список (`th:each`), пошук, сторінки, «Немає книг» (`th:if`/`th:unless`) |
+| `GET /books/add`, `POST /books/add` | `book-form.html` | форма `th:object="${book}"` + `th:field`, помилки валідації, PRG + flash |
+| `GET /books/{id}`, `POST /books/{id}/comments` | `book.html` | книга, відгуки, форма відгуку, видалення протягом 24 год |
+| помилки сторінок / невідомі адреси | `error.html` | статус і локалізоване повідомлення |
+
+- Фрагменти: `templates/fragments/header.html` (`head(title)`, `header`, `flash`, `footer`), підключення `th:replace="~{fragments/header :: header}"`.
+- i18n: `messages.properties` (українська, за замовчуванням) і `messages_en.properties`; у шаблонах `#{ключ}`.
+  Мова — із заголовка `Accept-Language` (налаштування браузера); непідтримувана мова → українська.
+  Тексти помилок валідації — за кодами `NotBlank.book.title`, `typeMismatch.book.year` тощо.
+- `core`/`persistence`: додано лише операцію додавання книги (`CatalogService.addBook`, `CatalogRepositoryPort.add`), потрібну для форми.
+- REST API лаб 2–5 перенесено під `/api` (`/api/books`, `/api/comments`), щоб адреси `/books…` віддавали HTML.
+
+```bash
+mvn -pl web -am spring-boot:run   # http://localhost:8081/books
+mvn test                          # 55 тестів (core 18, persistence 5, web 32 — з них 9 для сторінок Thymeleaf)
+```
 
 ## Лабораторна № 5: Spring MVC
 

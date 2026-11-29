@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.forwardedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -50,11 +50,11 @@ class WebMvcConfigTest {
 
     @Test
     void webConfigProvidesStaticFilesForwardsAndJackson() throws Exception {
-        mvc.perform(get("/")).andExpect(forwardedUrl("/index.html"));
+        mvc.perform(get("/")).andExpect(redirectedUrl("/books"));
         mvc.perform(get("/style.css")).andExpect(status().isOk());
         mvc.perform(get("/api/mvc"))
                 .andExpect(jsonPath("$.enableWebMvc").value(true))
                 .andExpect(jsonPath("$.dispatcherServlet.urlMappings[0]").value("/"))
-                .andExpect(jsonPath("$.routes[?(@.path == '/comments' && @.methods == 'POST')]").exists());
+                .andExpect(jsonPath("$.routes[?(@.path == '/api/comments' && @.methods == 'POST')]").exists());
     }
 }

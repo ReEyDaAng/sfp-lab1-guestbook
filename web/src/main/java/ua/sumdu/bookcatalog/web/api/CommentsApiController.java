@@ -38,14 +38,14 @@ import java.util.List;
  * Контролер лише перетворює HTTP ↔ виклики CommentService; правила — у core.
  */
 @RestController
-@RequestMapping(value = "/comments", produces = MediaType.APPLICATION_JSON_VALUE)
-public class CommentsController {
+@RequestMapping(value = "/api/comments", produces = MediaType.APPLICATION_JSON_VALUE)
+public class CommentsApiController {
 
-    private static final Logger log = LoggerFactory.getLogger(CommentsController.class);
+    private static final Logger log = LoggerFactory.getLogger(CommentsApiController.class);
 
     private final CommentService comments;
 
-    public CommentsController(CommentService comments) {
+    public CommentsApiController(CommentService comments) {
         this.comments = comments;
     }
 
@@ -55,7 +55,7 @@ public class CommentsController {
         Comment c = comments.add(body.bookId(), body.author(), body.text());
         log.info("Comment created: id={}, bookId={}, author='{}', length={}",
                 c.id(), c.bookId(), c.author(), c.text().length());
-        return ResponseEntity.created(URI.create("/comments/" + c.id())).body(ApiModels.view(c, comments));
+        return ResponseEntity.created(URI.create("/api/comments/" + c.id())).body(ApiModels.view(c, comments));
     }
 
     @GetMapping

@@ -20,11 +20,12 @@ import ua.sumdu.bookcatalog.web.ApiErrors;
 import java.util.stream.Collectors;
 
 /**
- * Централізована обробка помилок для всіх контролерів (ExceptionHandlerExceptionResolver викликає
+ * Централізована обробка помилок REST-контролерів пакета api (лаб 6: HTML-контролери мають власний
+ * UiExceptionHandler, який рендерить сторінку помилки замість JSON) (ExceptionHandlerExceptionResolver викликає
  * ці методи, коли контролер кидає виняток): та сама політика ApiErrors
  * (уніфікований JSON, WARN для 4xx, ERROR для 5xx), що й у Servlet/Javalin-версіях.
  */
-@RestControllerAdvice
+@RestControllerAdvice(basePackages = "ua.sumdu.bookcatalog.web.api")
 public class ApiExceptionHandler {
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)

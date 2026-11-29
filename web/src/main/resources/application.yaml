@@ -8,6 +8,13 @@ spring:
     url: jdbc:h2:file:./data/catalog;AUTO_SERVER=TRUE
     username: sa
     password: ""
+  messages:                         # Лаб 6: i18n — messages.properties (uk), messages_en.properties
+    basename: messages
+    encoding: UTF-8
+    fallback-to-system-locale: false   # невідома мова → messages.properties, а не мова ОС сервера
+  thymeleaf:
+    prefix: classpath:/templates/
+    suffix: .html
   jackson:
     serialization:
       write-dates-as-timestamps: false   # Instant → "2026-11-29T19:31:21Z"

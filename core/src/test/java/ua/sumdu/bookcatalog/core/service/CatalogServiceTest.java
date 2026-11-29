@@ -1,0 +1,47 @@
+package ua.sumdu.bookcatalog.core.service;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import ua.sumdu.bookcatalog.core.error.NotFoundException;
+import ua.sumdu.bookcatalog.core.error.ValidationException;
+import ua.sumdu.bookcatalog.core.model.Book;
+
+import java.time.Year;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+class CatalogServiceTest {
+
+    private InMemoryRepositories repos;
+    private CatalogService service;
+
+    @BeforeEach
+    void setUp() {
+        repos = new InMemoryRepositories();
+        service = new CatalogService(repos.catalog, repos.commentRepo);
+    }
+
+    @Test
+    void addBookTrimsAndStores() {
+        Book b = service.addBook("  Енеїда ", " Іван Котляревський ", 1798);
+        assertEquals("Енеїда", b.title());
+        assertEquals("Іван Котляревський", b.author());
+        assertEquals(b, service.getBook(b.id()).book());
+    }
+
+    @Test
+    void addBookValidatesFields() {
+        assertThrows(ValidationException.class, () -> service.addBook(" ", "Автор", 2000));
+        assertThrows(ValidationException.class, () -> service.addBook("Назва", null, 2000));
+        assertThrows(ValidationException.class, () -> service.addBook("t".repeat(201), "Автор", 2000));
+        assertThrows(ValidationException.class, () -> service.addBook("Назва", "Автор", 0));
+        assertThrows(ValidationException.class, () -> service.addBook("Назва", "Автор", Year.now().getValue() + 1));
+    }
+
+    @Test
+    void getBookValidatesId() {
+        assertThrows(ValidationException.class, () -> service.getBook(0));
+        assertThrows(NotFoundException.class, () -> service.getBook(42));
+    }
+}
