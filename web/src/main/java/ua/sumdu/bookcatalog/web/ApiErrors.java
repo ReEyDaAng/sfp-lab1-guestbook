@@ -32,7 +32,6 @@ public final class ApiErrors {
         if (e instanceof ValidationException) return new Resolved(400, e.getMessage());
         if (e instanceof NotFoundException) return new Resolved(404, e.getMessage());
         if (e instanceof BusinessRuleViolationException) return new Resolved(409, e.getMessage());
-        if (e instanceof HttpException he) return new Resolved(he.status(), e.getMessage());
         return new Resolved(500, "Internal server error");
     }
 

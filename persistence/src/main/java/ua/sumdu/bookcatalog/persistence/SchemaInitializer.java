@@ -1,9 +1,14 @@
 package ua.sumdu.bookcatalog.persistence;
 
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
 import ua.sumdu.bookcatalog.core.error.RepositoryException;
 
+import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -15,7 +20,12 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 
-/** Створює схему (якщо її ще немає) і заповнює каталог початковими даними. */
+/**
+ * Створює схему (якщо її ще немає) і заповнює каталог початковими даними.
+ * Бін-компонент із методами життєвого циклу: Spring викликає {@link #initialize()} одразу після
+ * створення біна та ін'єкції залежностей, а {@link #shutdown()} — під час закриття контексту.
+ */
+@Component
 public class SchemaInitializer {
 
     private static final Logger log = LoggerFactory.getLogger(SchemaInitializer.class);
@@ -60,26 +70,37 @@ public class SchemaInitializer {
             {"Effective Java", "Joshua Bloch", 2018},
     };
 
-    private final JdbcConnectionFactory db;
+    private final DataSource dataSource;
+    private final boolean seedDemoData;
 
-    public SchemaInitializer(JdbcConnectionFactory db) {
-        this.db = db;
+    /** Ін'єкція через конструктор: DataSource — бін автоконфігурації, прапорець — з application.yaml. */
+    public SchemaInitializer(DataSource dataSource, @Value("${catalog.seed-demo-data:true}") boolean seedDemoData) {
+        this.dataSource = dataSource;
+        this.seedDemoData = seedDemoData;
     }
 
+    @PostConstruct
     public void initialize() {
-        try (Connection c = db.open()) {
+        try (Connection c = dataSource.getConnection()) {
             try (Statement st = c.createStatement()) {
                 for (String ddl : DDL) st.execute(ddl);
             }
-            if (isEmpty(c)) {
+            if (!isEmpty(c)) {
+                log.info("@PostConstruct: schema is up to date");
+            } else if (seedDemoData) {
                 seed(c);
-                log.info("Schema created and seeded with {} books", BOOKS.length);
+                log.info("@PostConstruct: schema created and seeded with {} books", BOOKS.length);
             } else {
-                log.info("Schema is up to date");
+                log.info("@PostConstruct: schema created, demo data disabled (catalog.seed-demo-data=false)");
             }
         } catch (SQLException e) {
             throw new RepositoryException("Cannot initialize database schema", e);
         }
+    }
+
+    @PreDestroy
+    public void shutdown() {
+        log.info("@PreDestroy: application context is closing, schema initializer released");
     }
 
     private static boolean isEmpty(Connection c) throws SQLException {

@@ -1,0 +1,46 @@
+# Лаб 4: конфігурація Spring Boot. Будь-який параметр можна перевизначити
+# аргументом командного рядка (--server.port=9090) або змінною середовища (SERVER_PORT=9090).
+
+spring:
+  application:
+    name: book-catalog
+  datasource:                       # → автоконфігурація DataSource (пул HikariCP)
+    url: jdbc:h2:file:./data/catalog;AUTO_SERVER=TRUE
+    username: sa
+    password: ""
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false   # Instant → "2026-11-29T19:31:21Z"
+  mvc:
+    format:
+      date-time: iso
+
+server:
+  port: 8081                        # Tomcat; за замовчуванням Spring Boot використовує 8080
+  shutdown: graceful                # під час зупинки дочекатися активних запитів
+
+# Actuator (автоконфігурація): службові ендпоїнти /actuator/*
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,beans,shutdown
+  endpoint:
+    shutdown:
+      access: unrestricted          # POST /actuator/shutdown — коректна зупинка (демонстрація @PreDestroy)
+
+# Власні параметри застосунку → CatalogProperties (@ConfigurationProperties) і @Value
+catalog:
+  title: Каталог книг СумДУ
+  default-page-size: 10             # розмір сторінки GET /books, якщо size не передано
+  seed-demo-data: true              # заповнити порожню БД книгами (SchemaInitializer)
+  comments:
+    delete-window: 24h              # бізнес-правило видалення відгуку → CommentService
+
+logging:
+  pattern:
+    console: "%clr(%d{HH:mm:ss.SSS}){faint} %clr(%5p) %clr(%-28.28logger{27}){cyan} : %m%n%wEx"
+  level:
+    root: INFO
+    ua.sumdu.bookcatalog: INFO
+    org.springframework.web: WARN

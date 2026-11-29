@@ -5,6 +5,10 @@ import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 import jakarta.servlet.http.HttpServlet;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.stereotype.Controller;
+import org.springframework.stereotype.Repository;
+import org.springframework.web.bind.annotation.RestController;
 import ua.sumdu.bookcatalog.core.port.CatalogRepositoryPort;
 import ua.sumdu.bookcatalog.core.port.CommentRepositoryPort;
 
@@ -41,22 +45,31 @@ class ArchitectureTest {
     static final ArchRule controllers_reside_only_in_web =
             classes().that().areAssignableTo(HttpServlet.class)
                     .or().haveSimpleNameEndingWith("Controller")
-                    .or().haveSimpleNameEndingWith("Servlet")
+                    .or().areAnnotatedWith(Controller.class)
+                    .or().areAnnotatedWith(RestController.class)
                     .should().resideInAPackage(WEB);
 
     @ArchTest
     static final ArchRule repositories_reside_only_in_persistence =
             classes().that().haveSimpleNameEndingWith("Repository")
                     .or().haveSimpleNameEndingWith("Dao")
+                    .or().areAnnotatedWith(Repository.class)
                     .or().implement(CatalogRepositoryPort.class)
                     .or().implement(CommentRepositoryPort.class)
                     .should().resideInAPackage(PERSISTENCE);
 
-    /** Лаб 3: Javalin — деталь HTTP-рівня, тому доступний лише web. */
+    /** Лаб 4: домен не знає про Spring — його класи стають бінами лише через @Bean у web-конфігурації. */
     @ArchTest
-    static final ArchRule javalin_is_used_only_in_web =
-            noClasses().that().resideOutsideOfPackage(WEB)
-                    .should().dependOnClassesThat().resideInAPackage("io.javalin..");
+    static final ArchRule core_does_not_depend_on_spring =
+            noClasses().that().resideInAPackage(CORE)
+                    .should().dependOnClassesThat().resideInAPackage("org.springframework..")
+                    .because("core services are registered as beans via @Bean in DomainConfig");
+
+    /** Лаб 4: класи-конфігурації Spring лише у web (композиційний корінь застосунку). */
+    @ArchTest
+    static final ArchRule configurations_reside_only_in_web =
+            classes().that().areAnnotatedWith(Configuration.class)
+                    .should().resideInAPackage(WEB);
 
     @ArchTest
     static final ArchRule jdbc_is_used_only_in_persistence =

@@ -1,30 +1,33 @@
-# Каталог книг: 3-рівнева архітектура + Javalin (Maven multi-module + Jetty 11 + JDBC/H2)
+# Каталог книг: 3-рівнева архітектура на Spring Boot (Maven multi-module + JDBC/H2)
 
 Дисципліна «Сучасні фреймворки програмування».
-Гілка `lab2` — лабораторна № 2 (Servlet API), гілка `lab3-javalin` — лабораторна № 3 (мікрофреймворк Javalin).
-Каталог книг із відгуками, пошуком, пагінацією та видаленням відгуку за бізнес-правилом (лише протягом 24 годин).
+Гілки: `lab2` — Servlet API, `lab3-javalin` — Javalin, **`lab4-spring` — Spring Core & Boot** (ця гілка).
+Каталог книг із відгуками, пошуком, пагінацією та видаленням відгуку за бізнес-правилом.
 Архітектурні правила перевіряються ArchUnit-тестами.
 
-## Лабораторна № 3: Javalin
-
-Модулі `core` і `persistence` не змінювались. У модулі `web` з'явилась друга точка входу — `JavalinBookApp` (Javalin 6.3.0 на вбудованому Jetty 11).
-Сервлетна версія з лаби 2 лишилась для порівняння: обидві використовують спільні `AppServices` (граф сервісів), `ApiModels` (DTO) і `ApiErrors` (політику помилок).
+## Лабораторна № 4: Spring Core & Boot
 
 ```bash
-mvn -pl web -am compile exec:java      # Javalin  → http://localhost:7070/
-mvn jetty:run -pl web -am              # Servlet  → http://localhost:8080/
-mvn test                               # 29 тестів: core 11, persistence 4, ArchUnit 8, маршрути Javalin 6
+mvn -pl web -am spring-boot:run        # http://localhost:8081/  (порт — з application.yaml)
+mvn package -DskipTests && java -jar web/target/bookcatalog.jar --server.port=9090 --catalog.default-page-size=3
+mvn test                               # 34 тести: core 12, persistence 4, ArchUnit 9, контекст Spring 4, MockMvc 5
 ```
 
-| Файл | Призначення |
+| Що | Де |
 |---|---|
-| `web/.../JavalinBookApp.java` | `Javalin.create(config)`, маршрути `app.get/post/delete`, middleware `app.before/after`, `app.exception(...)` |
-| `web/.../BookRoutes.java` | обробники маршрутів: параметри й тіло з `Context`, відповідь через `ctx.status().json()` |
-| `web/.../JavalinBookAppTest.java` | інтеграційні тести маршрутів (`javalin-testtools`) |
-| `web/requests.http` | запити для VS Code REST Client / IntelliJ HTTP Client |
+| `@SpringBootApplication`, `main()` | `web/.../BookCatalogApplication.java` (сканування `ua.sumdu.bookcatalog`) |
+| `@Configuration` + `@Bean` (`Clock`, `CatalogService`, `CommentService`) | `web/.../config/DomainConfig.java` |
+| `@ConfigurationProperties("catalog")` | `web/.../config/CatalogProperties.java` |
+| `@RestController`, `@Controller`, `@RestControllerAdvice` | `web/.../api/*` |
+| `@Service` (перелік бінів), `@Component` (фільтр журналу) | `web/.../support/*` |
+| `@Repository` (JDBC-адаптери), `@Component` + `@PostConstruct/@PreDestroy` | `persistence/...` |
+| Конфігурація | `web/src/main/resources/application.yaml` |
 
-Маршрути Javalin повторюють контракти лаби 2 (`GET /books`, `GET /books/{id}`, `POST /books/{id}/comments`, `DELETE /books/{id}/comments/{commentId}`),
-статичні сторінки віддаються з `classpath:/public`. Невідомий маршрут → 404, відомий шлях з іншим методом → 405 + `Allow`.
+- **DI через конструктор** — контролери, репозиторії, `SchemaInitializer`, `@Bean`-методи; **через поле** — `AboutController` (`@Autowired`, `@Value`).
+- `core` не залежить від Spring (ArchUnit): доменні сервіси стають бінами через `@Bean` у `DomainConfig`.
+- `web` не імпортує `persistence`: `@Repository`-біни знаходить сканування компонентів, модуль підключено зі scope `runtime`.
+- Автоконфігурація: Tomcat, Spring MVC, Jackson, DataSource (HikariCP) з `spring.datasource.*`, Actuator.
+- `GET /api/about` — параметри застосунку і власні біни з їхніми залежностями; `GET /actuator/health`, `POST /actuator/shutdown`.
 
 ## Модулі та напрямки залежностей
 
@@ -35,30 +38,25 @@ mvn test                               # 29 тестів: core 11, persistence 4
        compile     │   │     compile
    ┌───────────────┘   └───────────────┐
 ┌──┴───────────┐                ┌──────┴───────┐
-│ persistence  │   runtime      │     web      │  контролер, JSON, коди помилок, логування, UI
-│ JDBC → H2    │◄ ─ ─ ─ ─ ─ ─ ─ ┤  (war)       │
-└──────────────┘ (ServiceLoader)└──────────────┘
+│ persistence  │   runtime      │     web      │  Spring Boot: контролери, конфігурація, UI
+│ JDBC → H2    │◄ ─ ─ ─ ─ ─ ─ ─ ┤  (jar)       │
+└──────────────┘(component scan)└──────────────┘
 ```
 
-- `core` (jar): `Book`, `Comment`, `BookDetails`, `Page`, `PageRequest`, `SortField`, порти `CatalogRepositoryPort`, `CommentRepositoryPort`, `RepositoryProvider`, сервіси `CatalogService`, `CommentService`, доменні винятки.
-- `persistence` (jar): `JdbcCatalogRepository`, `JdbcCommentRepository`, `SchemaInitializer`, `JdbcRepositoryProvider` (зареєстрований у `META-INF/services`).
-- `web` (war): `BooksController`, `JsonResponses`, `ApiError`, `AppInit` (композиційний корінь), статичні сторінки.
+- `core` (jar): `Book`, `Comment`, `BookDetails`, `Page`, `PageRequest`, `SortField`, порти `CatalogRepositoryPort`, `CommentRepositoryPort`, сервіси `CatalogService`, `CommentService`, доменні винятки.
+- `persistence` (jar): `@Repository JdbcCatalogRepository`, `@Repository JdbcCommentRepository`, `@Component SchemaInitializer`; `DataSource` надає автоконфігурація.
+- `web` (jar, Spring Boot): `BookCatalogApplication`, `config/` (`DomainConfig`, `CatalogProperties`), `api/` (контролери, обробник помилок), `support/`, статичні сторінки в `resources/static`.
 
-`web` залежить від `persistence` лише зі scope `runtime`: модуль потрапляє у `WEB-INF/lib`, але під час компіляції класи `persistence` для `web` недоступні.
+`web` залежить від `persistence` лише зі scope `runtime`: модуль потрапляє у виконуваний JAR, але під час компіляції класи `persistence` для `web` недоступні.
 
 ## Версії
 
-JDK 24.0.2 (компіляція з `--release 21`), Maven 3.9.9, Jetty 11.0.24, Servlet API 5.0, H2 2.3.232, Jackson 2.18.2, SLF4J 2.0.16 / Logback 1.5.12, JUnit 5.11.3, ArchUnit 1.3.0.
+JDK 24.0.2 (компіляція з `--release 21`), Maven 3.9.9, Spring Boot 3.4.1 (Spring Framework 6.2, Tomcat 10.1), H2 2.3.232, HikariCP, Jackson 2.18, Logback 1.5, JUnit 5.11, ArchUnit 1.3.0.
 
 ## Збірка, тести, запуск
 
-```bash
-mvn test                       # 22 тести: core (11), persistence (4), ArchUnit (7)
-mvn jetty:run -pl web -am      # з кореня проєкту; далі http://localhost:8080/
-```
-
-База: `jdbc:h2:file:./data/catalog;AUTO_SERVER=TRUE` (файл `./data/catalog.mv.db` відносно каталогу запуску).
-Інший URL можна задати властивістю `-Dbookcatalog.db.url=...`.
+Див. команди вище. База: `spring.datasource.url` у `application.yaml` (`jdbc:h2:file:./data/catalog;AUTO_SERVER=TRUE`,
+відносно робочого каталогу: для `spring-boot:run` це `web/`). Будь-який параметр можна перевизначити `--ключ=значення` або змінною середовища.
 
 ## HTTP API
 
@@ -72,7 +70,7 @@ mvn jetty:run -pl web -am      # з кореня проєкту; далі http:/
 `sort`: `title`, `author` або `year`, опційно `,asc` / `,desc` (наприклад `year,desc`). `page` рахується з 1, `size` за замовчуванням 10.
 Будь-яка 5xx-помилка (збій БД тощо) повертає 500. Непідтримуваний метод отримує 405, невідомий шлях — 404.
 
-Усі помилки мають однаковий формат і `Content-Type: application/json;charset=UTF-8`:
+Усі помилки мають однаковий JSON-формат (`@RestControllerAdvice ApiExceptionHandler`):
 
 ```json
 {"timestamp":"2026-11-29T18:41:09Z","status":409,"error":"Conflict",
@@ -89,8 +87,10 @@ mvn jetty:run -pl web -am      # з кореня проєкту; далі http:/
 
 1. `web` не залежить від `persistence`.
 2. `core` не залежить від Servlet API, `java.sql`, `javax.sql`, H2.
-3. Контролери (`HttpServlet`, `*Controller`, `*Servlet`) — лише у `web`.
-4. Репозиторії/DAO (`*Repository`, `*Dao`, реалізації портів) — лише у `persistence`.
+3. Контролери (`HttpServlet`, `*Controller`, `@Controller`, `@RestController`) — лише у `web`.
+4. Репозиторії/DAO (`*Repository`, `*Dao`, `@Repository`, реалізації портів) — лише у `persistence`.
 5. JDBC використовується лише в `persistence`.
 6. Шари: `web` і `persistence` ніхто не використовує, `core` — лише `web` і `persistence`.
 7. Усі конструктори класів `core` (крім enum) публічні.
+8. `core` не залежить від Spring (`org.springframework..`).
+9. Класи `@Configuration` — лише у `web`.

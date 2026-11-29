@@ -11,7 +11,8 @@
     </parent>
 
     <artifactId>bookcatalog-web</artifactId>
-    <packaging>war</packaging>
+    <!-- Лаб 4: виконуваний JAR Spring Boot із вбудованим Tomcat замість WAR -->
+    <packaging>jar</packaging>
     <name>Book Catalog :: web</name>
 
     <dependencies>
@@ -20,119 +21,65 @@
             <groupId>ua.sumdu</groupId>
             <artifactId>bookcatalog-core</artifactId>
         </dependency>
-        <!-- web ⇢ persistence лише в runtime: модуль потрапляє у WEB-INF/lib,
-             але під час компіляції його класи web-шару недоступні.
-             Реалізацію портів web отримує через ServiceLoader. -->
+        <!-- web ⇢ persistence лише в runtime: біни @Repository знаходить сканування компонентів Spring,
+             тож web-код, як і раніше, не імпортує жодного класу persistence -->
         <dependency>
             <groupId>ua.sumdu</groupId>
             <artifactId>bookcatalog-persistence</artifactId>
             <scope>runtime</scope>
         </dependency>
 
+        <!-- Spring MVC + вбудований Tomcat + Jackson + Logback (автоконфігурація) -->
         <dependency>
-            <groupId>jakarta.servlet</groupId>
-            <artifactId>jakarta.servlet-api</artifactId>
-            <scope>provided</scope>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
+        <!-- автоконфігурація DataSource (пул HikariCP) з параметрів spring.datasource.* -->
         <dependency>
-            <groupId>com.fasterxml.jackson.core</groupId>
-            <artifactId>jackson-databind</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.fasterxml.jackson.datatype</groupId>
-            <artifactId>jackson-datatype-jsr310</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.slf4j</groupId>
-            <artifactId>slf4j-api</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>ch.qos.logback</groupId>
-            <artifactId>logback-classic</artifactId>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-jdbc</artifactId>
+            <scope>runtime</scope>
         </dependency>
 
-        <!-- Лаб 3: мікрофреймворк Javalin (вбудований Jetty 11, Jakarta Servlet 5) -->
+        <!-- Actuator: /actuator/health, /actuator/beans, /actuator/shutdown — лише конфігурацією в yaml -->
         <dependency>
-            <groupId>io.javalin</groupId>
-            <artifactId>javalin</artifactId>
-            <version>${javalin.version}</version>
-            <exclusions>
-                <!-- Servlet API вже оголошено вище (provided); друга копія давала дублікати класів у jetty:run -->
-                <exclusion>
-                    <groupId>org.eclipse.jetty.toolchain</groupId>
-                    <artifactId>jetty-jakarta-servlet-api</artifactId>
-                </exclusion>
-            </exclusions>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+            <scope>runtime</scope>
         </dependency>
 
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
         <!-- Архітектурні тести: аналізують байткод усіх трьох модулів -->
         <dependency>
             <groupId>com.tngtech.archunit</groupId>
             <artifactId>archunit-junit5</artifactId>
             <scope>test</scope>
         </dependency>
-        <!-- Інтеграційні тести маршрутів: піднімає Javalin на випадковому порту + HTTP-клієнт -->
-        <dependency>
-            <groupId>io.javalin</groupId>
-            <artifactId>javalin-testtools</artifactId>
-            <version>${javalin.version}</version>
-            <scope>test</scope>
-        </dependency>
     </dependencies>
-
-    <properties>
-        <javalin.version>6.3.0</javalin.version>
-    </properties>
 
     <build>
         <finalName>bookcatalog</finalName>
-        <resources>
-            <resource>
-                <directory>src/main/resources</directory>
-            </resource>
-            <!-- Ті самі HTML/CSS, що віддає сервлетна версія, копіюються в classpath:/public для Javalin -->
-            <resource>
-                <directory>src/main/webapp</directory>
-                <targetPath>public</targetPath>
-                <excludes>
-                    <exclude>WEB-INF/**</exclude>
-                </excludes>
-            </resource>
-        </resources>
         <plugins>
-            <!-- mvn -pl web -am compile exec:java  → запуск JavalinBookApp.main() -->
+            <!-- repackage: target/bookcatalog.jar → java -jar; spring-boot:run для запуску з Maven -->
             <plugin>
-                <groupId>org.codehaus.mojo</groupId>
-                <artifactId>exec-maven-plugin</artifactId>
-                <version>3.5.0</version>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
                 <configuration>
                     <skip>false</skip>
-                    <!-- provided-залежності не входять у runtime-classpath, тому Servlet API додаємо плагіну окремо -->
-                    <includePluginDependencies>true</includePluginDependencies>
+                    <!-- Tomcat завантажує native-бібліотеку: на JDK 24 без цього прапорця друкується попередження -->
+                    <jvmArguments>--enable-native-access=ALL-UNNAMED</jvmArguments>
                 </configuration>
-                <dependencies>
-                    <dependency>
-                        <groupId>jakarta.servlet</groupId>
-                        <artifactId>jakarta.servlet-api</artifactId>
-                        <version>5.0.0</version>
-                    </dependency>
-                </dependencies>
-            </plugin>
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-war-plugin</artifactId>
-            </plugin>
-            <plugin>
-                <groupId>org.eclipse.jetty</groupId>
-                <artifactId>jetty-maven-plugin</artifactId>
-                <configuration>
-                    <webApp>
-                        <contextPath>/</contextPath>
-                    </webApp>
-                    <httpConnector>
-                        <port>8080</port>
-                    </httpConnector>
-                </configuration>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>repackage</goal>
+                        </goals>
+                    </execution>
+                </executions>
             </plugin>
         </plugins>
     </build>

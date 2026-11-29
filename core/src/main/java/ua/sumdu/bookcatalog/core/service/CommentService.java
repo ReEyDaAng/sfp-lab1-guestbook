@@ -17,18 +17,28 @@ public class CommentService {
 
     public static final int AUTHOR_MAX = 64;
     public static final int TEXT_MAX = 1000;
-    /** Бізнес-правило: відгук можна видалити лише протягом 24 годин після створення. */
+    /** Бізнес-правило: відгук можна видалити лише протягом вікна після створення (за замовчуванням 24 години). */
     public static final Duration DELETE_WINDOW = Duration.ofHours(24);
 
     private final CatalogRepositoryPort books;
     private final CommentRepositoryPort comments;
     private final Clock clock;
+    private final Duration deleteWindow;
 
     /** Clock передається ззовні: у робочому коді — системний, у тестах — фіксований. */
     public CommentService(CatalogRepositoryPort books, CommentRepositoryPort comments, Clock clock) {
+        this(books, comments, clock, DELETE_WINDOW);
+    }
+
+    /** Вікно видалення можна задати зовні (лаб 4: з application.yaml через @Bean у web-шарі). */
+    public CommentService(CatalogRepositoryPort books, CommentRepositoryPort comments, Clock clock, Duration deleteWindow) {
+        if (deleteWindow == null || deleteWindow.isNegative() || deleteWindow.isZero()) {
+            throw new IllegalArgumentException("deleteWindow must be positive");
+        }
         this.books = books;
         this.comments = comments;
         this.clock = clock;
+        this.deleteWindow = deleteWindow;
     }
 
     public Comment add(long bookId, String author, String text) {
@@ -51,7 +61,7 @@ public class CommentService {
                 .orElseThrow(() -> new NotFoundException("Comment " + commentId + " not found for book " + bookId));
         if (!canDelete(comment)) {
             throw new BusinessRuleViolationException(
-                    "Comment " + commentId + " can be deleted only within 24 hours after creation");
+                    "Comment " + commentId + " can be deleted only within " + describe(deleteWindow) + " after creation");
         }
         comments.delete(commentId);
         return comment;
@@ -63,7 +73,16 @@ public class CommentService {
     }
 
     public Instant deletableUntil(Comment comment) {
-        return comment.createdAt().plus(DELETE_WINDOW);
+        return comment.createdAt().plus(deleteWindow);
+    }
+
+    public Duration deleteWindow() {
+        return deleteWindow;
+    }
+
+    /** 24h → "24 hours", 90m → "90 minutes". */
+    private static String describe(Duration d) {
+        return d.toMinutes() % 60 == 0 ? d.toHours() + " hours" : d.toMinutes() + " minutes";
     }
 
     private void requireBook(long bookId) {

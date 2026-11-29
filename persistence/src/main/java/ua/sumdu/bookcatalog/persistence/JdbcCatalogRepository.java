@@ -6,6 +6,9 @@ import ua.sumdu.bookcatalog.core.page.Page;
 import ua.sumdu.bookcatalog.core.page.PageRequest;
 import ua.sumdu.bookcatalog.core.port.CatalogRepositoryPort;
 
+import org.springframework.stereotype.Repository;
+
+import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -15,16 +18,18 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
-/** Адаптер порту CatalogRepositoryPort на JDBC/H2. */
+/** Адаптер порту CatalogRepositoryPort на JDBC/H2. @Repository — стереотип Spring: клас стає біном шару доступу до даних. */
+@Repository
 public class JdbcCatalogRepository implements CatalogRepositoryPort {
 
     private static final String COLUMNS = "id, title, author, published_year";
     private static final String SEARCH_WHERE = " WHERE LOWER(title) LIKE ? ESCAPE '\\' OR LOWER(author) LIKE ? ESCAPE '\\'";
 
-    private final JdbcConnectionFactory db;
+    private final DataSource dataSource;
 
-    public JdbcCatalogRepository(JdbcConnectionFactory db) {
-        this.db = db;
+    /** Ін'єкція через конструктор: DataSource (пул HikariCP) створює автоконфігурація Spring Boot. */
+    public JdbcCatalogRepository(DataSource dataSource) {
+        this.dataSource = dataSource;
     }
 
     @Override
@@ -36,7 +41,7 @@ public class JdbcCatalogRepository implements CatalogRepositoryPort {
         String select = "SELECT " + COLUMNS + " FROM books" + where + orderBy + " LIMIT ? OFFSET ?";
         String count = "SELECT COUNT(*) FROM books" + where;
 
-        try (Connection c = db.open()) {
+        try (Connection c = dataSource.getConnection()) {
             long total;
             try (PreparedStatement ps = c.prepareStatement(count)) {
                 bindPattern(ps, pattern);
@@ -62,7 +67,7 @@ public class JdbcCatalogRepository implements CatalogRepositoryPort {
 
     @Override
     public Optional<Book> findById(long id) {
-        try (Connection c = db.open();
+        try (Connection c = dataSource.getConnection();
              PreparedStatement ps = c.prepareStatement("SELECT " + COLUMNS + " FROM books WHERE id = ?")) {
             ps.setLong(1, id);
             try (ResultSet rs = ps.executeQuery()) {

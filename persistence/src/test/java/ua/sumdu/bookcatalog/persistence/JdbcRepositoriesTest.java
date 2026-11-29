@@ -1,5 +1,6 @@
 package ua.sumdu.bookcatalog.persistence;
 
+import org.h2.jdbcx.JdbcConnectionPool;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import ua.sumdu.bookcatalog.core.model.Book;
@@ -9,6 +10,7 @@ import ua.sumdu.bookcatalog.core.page.PageRequest;
 import ua.sumdu.bookcatalog.core.port.CatalogRepositoryPort;
 import ua.sumdu.bookcatalog.core.port.CommentRepositoryPort;
 
+import javax.sql.DataSource;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -17,7 +19,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Інтеграційні тести адаптерів на окремій in-memory базі H2. */
+/**
+ * Інтеграційні тести адаптерів на окремій in-memory базі H2.
+ * Біни Spring — звичайні об'єкти: без контейнера їх можна створити вручну, передавши залежності в конструктор.
+ */
 class JdbcRepositoriesTest {
 
     private CatalogRepositoryPort catalog;
@@ -25,9 +30,10 @@ class JdbcRepositoriesTest {
 
     @BeforeEach
     void setUp() {
-        var provider = new JdbcRepositoryProvider("jdbc:h2:mem:" + UUID.randomUUID() + ";DB_CLOSE_DELAY=-1");
-        catalog = provider.catalogRepository();
-        comments = provider.commentRepository();
+        DataSource ds = JdbcConnectionPool.create("jdbc:h2:mem:" + UUID.randomUUID() + ";DB_CLOSE_DELAY=-1", "sa", "");
+        new SchemaInitializer(ds, true).initialize();
+        catalog = new JdbcCatalogRepository(ds);
+        comments = new JdbcCommentRepository(ds);
     }
 
     @Test

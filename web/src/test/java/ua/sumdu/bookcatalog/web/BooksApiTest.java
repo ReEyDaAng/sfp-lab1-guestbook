@@ -1,0 +1,81 @@
+package ua.sumdu.bookcatalog.web;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.forwardedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/** HTTP-контракти через MockMvc: повний контекст Spring, але без реального порту. */
+@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:api-test;DB_CLOSE_DELAY=-1")
+@AutoConfigureMockMvc
+class BooksApiTest {
+
+    @Autowired
+    private MockMvc mvc;
+
+    @Test
+    void listUsesDefaultPageSizeFromProperties() throws Exception {
+        mvc.perform(get("/books").param("sort", "year,desc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.size").value(10))
+                .andExpect(jsonPath("$.totalItems").value(18))
+                .andExpect(jsonPath("$.items[0].title").value("Effective Java"));
+    }
+
+    @Test
+    void invalidParametersGive400InUnifiedFormat() throws Exception {
+        mvc.perform(get("/books").param("page", "abc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message", containsString("'page'")));
+        mvc.perform(get("/books/abc")).andExpect(status().isBadRequest());
+        mvc.perform(get("/books/-1")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void bookAsJsonOrHtmlByAcceptHeader() throws Exception {
+        mvc.perform(get("/books/1").accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.book.title").value("Кобзар"));
+        mvc.perform(get("/books/1").accept(MediaType.TEXT_HTML))
+                .andExpect(status().isOk())
+                .andExpect(forwardedUrl("/book.html"));
+        mvc.perform(get("/books/999").accept(MediaType.APPLICATION_JSON)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void notFoundMethodNotAllowedAndMediaType() throws Exception {
+        mvc.perform(get("/authors")).andExpect(status().isNotFound());
+        mvc.perform(put("/books/1")).andExpect(status().isMethodNotAllowed()).andExpect(header().string("Allow", "GET"));
+        mvc.perform(post("/books/1/comments").contentType(MediaType.APPLICATION_FORM_URLENCODED).content("author=a"))
+                .andExpect(status().isUnsupportedMediaType());
+        mvc.perform(post("/books/1/comments").contentType(MediaType.APPLICATION_JSON).content("{broken"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void commentLifecycleAndBusinessRule() throws Exception {
+        MvcResult created = mvc.perform(post("/books/2/comments").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"author\":\"Олена\",\"text\":\"Чудова п'єса\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.deletable").value(true))
+                .andReturn();
+        String location = created.getResponse().getHeader("Location");
+        mvc.perform(delete(location)).andExpect(status().isNoContent());
+        mvc.perform(delete(location)).andExpect(status().isNotFound());
+        mvc.perform(delete("/books/1/comments/1")).andExpect(status().isConflict()); // seed-відгук 3-денної давності
+    }
+}

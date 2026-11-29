@@ -89,6 +89,17 @@ class CommentServiceTest {
     }
 
     @Test
+    void deleteWindowIsConfigurable() {
+        var shortWindow = new CommentService(repos.catalog, repos.commentRepo, clock, Duration.ofMinutes(30));
+        Comment c = shortWindow.add(1, "Олена", "text");
+        clock.now = T0.plus(Duration.ofMinutes(30));
+        var e = assertThrows(BusinessRuleViolationException.class, () -> shortWindow.delete(1, c.id()));
+        assertTrue(e.getMessage().contains("within 30 minutes"), e.getMessage());
+        assertThrows(IllegalArgumentException.class,
+                () -> new CommentService(repos.catalog, repos.commentRepo, clock, Duration.ZERO));
+    }
+
+    @Test
     void deleteOfCommentFromAnotherBookIsNotFound() {
         Comment c = service.add(1, "Олена", "text");
         assertThrows(NotFoundException.class, () -> service.delete(2, c.id()));
