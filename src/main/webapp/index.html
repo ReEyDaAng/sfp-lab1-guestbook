@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Книга відгуків</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: "Segoe UI", Arial, sans-serif; background: #f4f6f8; color: #222; margin: 0; }
+        main { max-width: 720px; margin: 32px auto; padding: 0 16px; }
+        h1 { margin: 0 0 20px; font-size: 28px; }
+        h2 { font-size: 20px; margin: 28px 0 12px; }
+        form, .comment { background: #fff; border: 1px solid #dde2e6; border-radius: 8px; padding: 16px; }
+        label { display: block; font-weight: 600; margin: 0 0 6px; }
+        input, textarea { width: 100%; padding: 8px 10px; border: 1px solid #c4ccd3; border-radius: 6px; font: inherit; }
+        textarea { min-height: 100px; resize: vertical; }
+        .field { margin-bottom: 14px; }
+        .hint { font-size: 12px; color: #6b7680; text-align: right; margin-top: 2px; }
+        button { background: #2f6fde; color: #fff; border: 0; border-radius: 6px; padding: 9px 18px; font: inherit; cursor: pointer; }
+        button:disabled { opacity: .6; cursor: default; }
+        #status { margin-left: 12px; font-size: 14px; }
+        #status.error { color: #c62828; }
+        #status.ok { color: #2e7d32; }
+        .comment { margin-bottom: 10px; }
+        .meta { font-size: 13px; color: #6b7680; margin-bottom: 6px; }
+        .meta b { color: #222; font-size: 15px; }
+        .text { white-space: pre-wrap; word-wrap: break-word; }
+        .empty { color: #6b7680; }
+    </style>
+</head>
+<body>
+<main>
+    <h1>Книга відгуків</h1>
+
+    <form id="form" novalidate>
+        <div class="field">
+            <label for="author">Автор</label>
+            <input id="author" name="author" maxlength="64" autocomplete="name">
+            <div class="hint"><span id="authorCount">0</span>/64</div>
+        </div>
+        <div class="field">
+            <label for="text">Відгук</label>
+            <textarea id="text" name="text" maxlength="1000"></textarea>
+            <div class="hint"><span id="textCount">0</span>/1000</div>
+        </div>
+        <button type="submit" id="submit">Надіслати</button>
+        <span id="status"></span>
+    </form>
+
+    <h2>Відгуки (<span id="total">0</span>)</h2>
+    <div id="list"></div>
+</main>
+
+<script>
+    const form = document.getElementById('form');
+    const status = document.getElementById('status');
+    const list = document.getElementById('list');
+
+    function setStatus(message, kind) {
+        status.textContent = message;
+        status.className = kind || '';
+    }
+
+    function bindCounter(fieldId, counterId) {
+        const field = document.getElementById(fieldId);
+        const counter = document.getElementById(counterId);
+        field.addEventListener('input', () => counter.textContent = field.value.length);
+    }
+    bindCounter('author', 'authorCount');
+    bindCounter('text', 'textCount');
+
+    async function loadComments() {
+        const resp = await fetch('comments');
+        if (!resp.ok) {
+            setStatus('Не вдалося завантажити відгуки (' + resp.status + ')', 'error');
+            return;
+        }
+        const comments = await resp.json();
+        document.getElementById('total').textContent = comments.length;
+        list.replaceChildren();
+        if (comments.length === 0) {
+            const p = document.createElement('p');
+            p.className = 'empty';
+            p.textContent = 'Поки що відгуків немає. Будьте першим!';
+            list.append(p);
+            return;
+        }
+        for (const c of comments) {
+            // textContent, а не innerHTML: так HTML у відгуку не виконається (захист від XSS)
+            const item = document.createElement('div');
+            item.className = 'comment';
+            const meta = document.createElement('div');
+            meta.className = 'meta';
+            const author = document.createElement('b');
+            author.textContent = c.author;
+            meta.append(author, ' · #' + c.id + ' · ' + c.createdAt.replace('T', ' '));
+            const text = document.createElement('div');
+            text.className = 'text';
+            text.textContent = c.text;
+            item.append(meta, text);
+            list.append(item);
+        }
+    }
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const button = document.getElementById('submit');
+        button.disabled = true;
+        setStatus('');
+        try {
+            const resp = await fetch('comments', {
+                method: 'POST',
+                body: new URLSearchParams(new FormData(form))   // application/x-www-form-urlencoded
+            });
+            if (resp.status === 204) {
+                form.reset();
+                document.getElementById('authorCount').textContent = 0;
+                document.getElementById('textCount').textContent = 0;
+                setStatus('Відгук додано', 'ok');
+                await loadComments();
+            } else {
+                let message = 'HTTP ' + resp.status;
+                try { message += ': ' + (await resp.json()).error; } catch (ignored) { }
+                setStatus(message, 'error');
+            }
+        } catch (err) {
+            setStatus('Сервер недоступний', 'error');
+        } finally {
+            button.disabled = false;
+        }
+    });
+
+    loadComments();
+</script>
+</body>
+</html>
