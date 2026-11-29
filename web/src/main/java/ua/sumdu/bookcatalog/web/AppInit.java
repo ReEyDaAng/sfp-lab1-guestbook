@@ -6,16 +6,12 @@ import jakarta.servlet.ServletContextListener;
 import jakarta.servlet.annotation.WebListener;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import ua.sumdu.bookcatalog.core.port.RepositoryProvider;
 import ua.sumdu.bookcatalog.core.service.CatalogService;
 import ua.sumdu.bookcatalog.core.service.CommentService;
 
-import java.time.Clock;
-import java.util.ServiceLoader;
-
 /**
- * Композиційний корінь застосунку: збирає граф об'єктів під час старту.
- * Реалізацію портів знаходимо через ServiceLoader, тож web не імпортує жодного класу persistence.
+ * Точка входу сервлетної версії (лаб 2, mvn jetty:run): під час розгортання WAR
+ * створює сервіси і кладе їх в атрибути ServletContext для BooksController.
  */
 @WebListener
 public class AppInit implements ServletContextListener {
@@ -24,16 +20,11 @@ public class AppInit implements ServletContextListener {
 
     @Override
     public void contextInitialized(ServletContextEvent sce) {
-        RepositoryProvider provider = ServiceLoader.load(RepositoryProvider.class).findFirst()
-                .orElseThrow(() -> new IllegalStateException("No RepositoryProvider implementation on classpath"));
-
-        var catalog = new CatalogService(provider.catalogRepository(), provider.commentRepository());
-        var comments = new CommentService(provider.catalogRepository(), provider.commentRepository(), Clock.systemUTC());
-
+        AppServices services = AppServices.create();
         ServletContext ctx = sce.getServletContext();
-        ctx.setAttribute(CatalogService.class.getName(), catalog);
-        ctx.setAttribute(CommentService.class.getName(), comments);
-        log.info("Application started, repository provider: {}", provider.getClass().getName());
+        ctx.setAttribute(CatalogService.class.getName(), services.catalog());
+        ctx.setAttribute(CommentService.class.getName(), services.comments());
+        log.info("Servlet application started");
     }
 
     @Override

@@ -8,6 +8,8 @@
 
     <!-- Наш код: INFO і вище; бібліотеки: лише WARN і вище -->
     <logger name="ua.sumdu.bookcatalog" level="INFO"/>
+    <!-- Javalin: рядки старту ("Listening on ...", "Javalin started in ...") -->
+    <logger name="io.javalin" level="INFO"/>
 
     <root level="WARN">
         <appender-ref ref="CONSOLE"/>

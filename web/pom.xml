@@ -51,17 +51,73 @@
             <artifactId>logback-classic</artifactId>
         </dependency>
 
+        <!-- Лаб 3: мікрофреймворк Javalin (вбудований Jetty 11, Jakarta Servlet 5) -->
+        <dependency>
+            <groupId>io.javalin</groupId>
+            <artifactId>javalin</artifactId>
+            <version>${javalin.version}</version>
+            <exclusions>
+                <!-- Servlet API вже оголошено вище (provided); друга копія давала дублікати класів у jetty:run -->
+                <exclusion>
+                    <groupId>org.eclipse.jetty.toolchain</groupId>
+                    <artifactId>jetty-jakarta-servlet-api</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+
         <!-- Архітектурні тести: аналізують байткод усіх трьох модулів -->
         <dependency>
             <groupId>com.tngtech.archunit</groupId>
             <artifactId>archunit-junit5</artifactId>
             <scope>test</scope>
         </dependency>
+        <!-- Інтеграційні тести маршрутів: піднімає Javalin на випадковому порту + HTTP-клієнт -->
+        <dependency>
+            <groupId>io.javalin</groupId>
+            <artifactId>javalin-testtools</artifactId>
+            <version>${javalin.version}</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
+
+    <properties>
+        <javalin.version>6.3.0</javalin.version>
+    </properties>
 
     <build>
         <finalName>bookcatalog</finalName>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <!-- Ті самі HTML/CSS, що віддає сервлетна версія, копіюються в classpath:/public для Javalin -->
+            <resource>
+                <directory>src/main/webapp</directory>
+                <targetPath>public</targetPath>
+                <excludes>
+                    <exclude>WEB-INF/**</exclude>
+                </excludes>
+            </resource>
+        </resources>
         <plugins>
+            <!-- mvn -pl web -am compile exec:java  → запуск JavalinBookApp.main() -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.5.0</version>
+                <configuration>
+                    <skip>false</skip>
+                    <!-- provided-залежності не входять у runtime-classpath, тому Servlet API додаємо плагіну окремо -->
+                    <includePluginDependencies>true</includePluginDependencies>
+                </configuration>
+                <dependencies>
+                    <dependency>
+                        <groupId>jakarta.servlet</groupId>
+                        <artifactId>jakarta.servlet-api</artifactId>
+                        <version>5.0.0</version>
+                    </dependency>
+                </dependencies>
+            </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-war-plugin</artifactId>

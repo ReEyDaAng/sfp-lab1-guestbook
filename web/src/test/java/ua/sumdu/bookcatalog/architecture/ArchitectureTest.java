@@ -52,6 +52,12 @@ class ArchitectureTest {
                     .or().implement(CommentRepositoryPort.class)
                     .should().resideInAPackage(PERSISTENCE);
 
+    /** Лаб 3: Javalin — деталь HTTP-рівня, тому доступний лише web. */
+    @ArchTest
+    static final ArchRule javalin_is_used_only_in_web =
+            noClasses().that().resideOutsideOfPackage(WEB)
+                    .should().dependOnClassesThat().resideInAPackage("io.javalin..");
+
     @ArchTest
     static final ArchRule jdbc_is_used_only_in_persistence =
             noClasses().that().resideOutsideOfPackage(PERSISTENCE)

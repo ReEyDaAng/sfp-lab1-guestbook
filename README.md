@@ -1,8 +1,30 @@
-# Каталог книг: 3-рівнева архітектура (Maven multi-module + Jetty 11 + JDBC/H2)
+# Каталог книг: 3-рівнева архітектура + Javalin (Maven multi-module + Jetty 11 + JDBC/H2)
 
-Лабораторна робота № 2 з дисципліни «Сучасні фреймворки програмування».
+Дисципліна «Сучасні фреймворки програмування».
+Гілка `lab2` — лабораторна № 2 (Servlet API), гілка `lab3-javalin` — лабораторна № 3 (мікрофреймворк Javalin).
 Каталог книг із відгуками, пошуком, пагінацією та видаленням відгуку за бізнес-правилом (лише протягом 24 годин).
 Архітектурні правила перевіряються ArchUnit-тестами.
+
+## Лабораторна № 3: Javalin
+
+Модулі `core` і `persistence` не змінювались. У модулі `web` з'явилась друга точка входу — `JavalinBookApp` (Javalin 6.3.0 на вбудованому Jetty 11).
+Сервлетна версія з лаби 2 лишилась для порівняння: обидві використовують спільні `AppServices` (граф сервісів), `ApiModels` (DTO) і `ApiErrors` (політику помилок).
+
+```bash
+mvn -pl web -am compile exec:java      # Javalin  → http://localhost:7070/
+mvn jetty:run -pl web -am              # Servlet  → http://localhost:8080/
+mvn test                               # 29 тестів: core 11, persistence 4, ArchUnit 8, маршрути Javalin 6
+```
+
+| Файл | Призначення |
+|---|---|
+| `web/.../JavalinBookApp.java` | `Javalin.create(config)`, маршрути `app.get/post/delete`, middleware `app.before/after`, `app.exception(...)` |
+| `web/.../BookRoutes.java` | обробники маршрутів: параметри й тіло з `Context`, відповідь через `ctx.status().json()` |
+| `web/.../JavalinBookAppTest.java` | інтеграційні тести маршрутів (`javalin-testtools`) |
+| `web/requests.http` | запити для VS Code REST Client / IntelliJ HTTP Client |
+
+Маршрути Javalin повторюють контракти лаби 2 (`GET /books`, `GET /books/{id}`, `POST /books/{id}/comments`, `DELETE /books/{id}/comments/{commentId}`),
+статичні сторінки віддаються з `classpath:/public`. Невідомий маршрут → 404, відомий шлях з іншим методом → 405 + `Allow`.
 
 ## Модулі та напрямки залежностей
 

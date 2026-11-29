@@ -9,12 +9,14 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import ua.sumdu.bookcatalog.core.error.ValidationException;
-import ua.sumdu.bookcatalog.core.model.Book;
 import ua.sumdu.bookcatalog.core.model.BookDetails;
 import ua.sumdu.bookcatalog.core.model.Comment;
 import ua.sumdu.bookcatalog.core.page.PageRequest;
 import ua.sumdu.bookcatalog.core.service.CatalogService;
 import ua.sumdu.bookcatalog.core.service.CommentService;
+import ua.sumdu.bookcatalog.web.ApiModels.BookPageView;
+import ua.sumdu.bookcatalog.web.ApiModels.CommentRequest;
+import ua.sumdu.bookcatalog.web.ApiModels.CommentView;
 
 import java.io.IOException;
 import java.time.Duration;
@@ -38,18 +40,6 @@ public class BooksController extends HttpServlet {
 
     private CatalogService catalog;
     private CommentService comments;
-
-    /** Тіло запиту на створення відгуку. */
-    public record CommentRequest(String author, String text) {
-    }
-
-    /** Відгук у відповіді API: дані домену + чи можна його ще видалити. */
-    public record CommentView(long id, long bookId, String author, String text, Instant createdAt,
-                              Instant deletableUntil, boolean deletable) {
-    }
-
-    public record BookPageView(Book book, List<CommentView> comments) {
-    }
 
     @Override
     public void init() {
@@ -140,8 +130,7 @@ public class BooksController extends HttpServlet {
     }
 
     private CommentView view(Comment c) {
-        return new CommentView(c.id(), c.bookId(), c.author(), c.text(), c.createdAt(),
-                comments.deletableUntil(c), comments.canDelete(c));
+        return ApiModels.view(c, comments);
     }
 
     // ---------- розбір запиту ----------
