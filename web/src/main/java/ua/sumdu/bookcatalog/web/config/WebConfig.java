@@ -40,7 +40,7 @@ public class WebConfig implements WebMvcConfigurer {
     /** Перехоплювач журналу — лише для маршрутів контролерів, без статичних файлів. */
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        registry.addInterceptor(requestLogging).addPathPatterns("/books/**", "/comments/**", "/api/**");
+        registry.addInterceptor(requestLogging).addPathPatterns("/books/**", "/comments/**", "/users/**", "/api/**");
     }
 
     /** Без WebMvcAutoConfiguration статику з classpath:/static треба зареєструвати вручну. */
