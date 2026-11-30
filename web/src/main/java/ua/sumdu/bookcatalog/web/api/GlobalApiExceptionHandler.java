@@ -14,19 +14,63 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.NoHandlerFoundException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import ua.sumdu.bookcatalog.core.error.BookNotFoundException;
+import ua.sumdu.bookcatalog.core.error.CommentTooOldException;
+import ua.sumdu.bookcatalog.core.error.InappropriateCommentException;
+import ua.sumdu.bookcatalog.core.error.InvalidCommentDeleteException;
 import ua.sumdu.bookcatalog.web.ApiError;
+import ua.sumdu.bookcatalog.web.ErrorMessage;
 import ua.sumdu.bookcatalog.web.ApiErrors;
 
 import java.util.stream.Collectors;
 
 /**
+ * Лаб 10: GlobalApiExceptionHandler (раніше ApiExceptionHandler) — власні винятки core видалення й валідації відгуку
+ * повертаються як {"error": "..."} (400/404), решта — у форматі ApiError.
+ *
  * Централізована обробка помилок REST-контролерів пакета api (лаб 6: HTML-контролери мають власний
  * UiExceptionHandler, який рендерить сторінку помилки замість JSON) (ExceptionHandlerExceptionResolver викликає
  * ці методи, коли контролер кидає виняток): та сама політика ApiErrors
  * (уніфікований JSON, WARN для 4xx, ERROR для 5xx), що й у Servlet/Javalin-версіях.
  */
 @RestControllerAdvice(basePackages = "ua.sumdu.bookcatalog.web.api")
-public class ApiExceptionHandler {
+public class GlobalApiExceptionHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(GlobalApiExceptionHandler.class);
+
+    // ---------- Лаб 10: власні винятки core → {"error": "..."} ----------
+
+    /** Некоректні ідентифікатори / відсутній чи підроблений createdAt. */
+    @ExceptionHandler(InvalidCommentDeleteException.class)
+    public ResponseEntity<ErrorMessage> invalidDelete(InvalidCommentDeleteException e, HttpServletRequest req) {
+        log.warn("Invalid comment delete request {} {}: {}", req.getMethod(), req.getRequestURI(), e.getMessage());
+        return ResponseEntity.badRequest().body(new ErrorMessage(e.getMessage()));
+    }
+
+    /** Відгук старший за 24 год. */
+    @ExceptionHandler(CommentTooOldException.class)
+    public ResponseEntity<ErrorMessage> tooOld(CommentTooOldException e, HttpServletRequest req) {
+        log.info("Comment is too old to change {} {}: {}", req.getMethod(), req.getRequestURI(), e.getMessage());
+        return ResponseEntity.badRequest().body(new ErrorMessage(e.getMessage()));
+    }
+
+    /** Книги не існує. */
+    @ExceptionHandler(BookNotFoundException.class)
+    public ResponseEntity<ErrorMessage> bookNotFound(BookNotFoundException e, HttpServletRequest req) {
+        log.warn("Book not found {} {}: {}", req.getMethod(), req.getRequestURI(), e.getMessage());
+        return ResponseEntity.status(404).body(new ErrorMessage(e.getMessage()));
+    }
+
+    /** +20 %: заборонені слова в тексті відгуку. */
+    @ExceptionHandler(InappropriateCommentException.class)
+    public ResponseEntity<ErrorMessage> inappropriate(InappropriateCommentException e, HttpServletRequest req) {
+        log.warn("Comment rejected {} {}: banned words {}", req.getMethod(), req.getRequestURI(), e.words());
+        return ResponseEntity.badRequest().body(new ErrorMessage(e.getMessage()));
+    }
+
+    // ---------- загальна політика (лаб 5–9): ApiError ----------
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ApiError> typeMismatch(MethodArgumentTypeMismatchException e, HttpServletRequest req) {

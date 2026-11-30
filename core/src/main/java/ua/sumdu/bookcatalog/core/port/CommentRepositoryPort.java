@@ -26,4 +26,7 @@ public interface CommentRepositoryPort {
 
     /** @return true, якщо запис існував і був видалений */
     boolean delete(long id);
+
+    /** Лаб 10: видаляє відгук, лише якщо він належить указаній книзі. @return true, якщо видалено */
+    boolean delete(long bookId, long commentId);
 }

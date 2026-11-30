@@ -42,7 +42,7 @@ public class BeanInventory {
                     // getUserClass: для CGLIB-проксі (@Configuration, @Repository) беремо оригінальний клас
                     Class<?> type = context.getType(name) == null ? null : ClassUtils.getUserClass(context.getType(name));
                     String typeName = type == null ? "?" : type.getName().replaceFirst("\\$\\$SpringCGLIB.*", "");
-                    boolean fromOurConfig = "domainConfig".equals(def.getFactoryBeanName());
+                    boolean fromOurConfig = "serviceConfig".equals(def.getFactoryBeanName());
                     if (!typeName.startsWith("ua.sumdu.bookcatalog") && !fromOurConfig) return null;
                     String declaredBy = fromOurConfig ? "@Bean " + def.getFactoryMethodName() + "()" : stereotype(type);
                     String scope = def.getScope() == null || def.getScope().isEmpty() ? "singleton" : def.getScope();

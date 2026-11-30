@@ -61,7 +61,7 @@ class ApplicationContextTest {
     void domainServicesAreSingletonBeansFromBeanMethods() {
         assertSame(context.getBean(CatalogService.class), context.getBean(CatalogService.class));
         assertNotNull(context.getBean(Clock.class));
-        assertEquals("domainConfig",
+        assertEquals("serviceConfig",
                 ((org.springframework.context.ConfigurableApplicationContext) context).getBeanFactory()
                         .getBeanDefinition("commentService").getFactoryBeanName());
     }

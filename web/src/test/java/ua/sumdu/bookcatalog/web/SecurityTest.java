@@ -143,8 +143,8 @@ class SecurityTest {
     @Test
     @WithMockUser(username = "reader", roles = "USER")
     void userCannotDeleteForeignComment() throws Exception {
-        // відгук 1 належить «Бібліотекар» → для reader 403 (сторінка /403)
-        mvc.perform(post("/books/1/comments/1/delete").with(csrf()).locale(UK))
+        // відгук 8 (V4) свіжий і належить reader → для Олени 403 (сторінка /403)
+        mvc.perform(post("/books/1/comments/8/delete").with(csrf()).with(user("Олена").roles("USER")).locale(UK))
                 .andExpect(status().isForbidden()).andExpect(view().name("error/403"));
     }
 

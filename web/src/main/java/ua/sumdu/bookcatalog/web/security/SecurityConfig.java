@@ -19,7 +19,7 @@ import org.springframework.security.web.util.matcher.OrRequestMatcher;
 /**
  * Лаб 9: конфігурація Spring Security. Два ланцюги фільтрів:
  * <ol>
- *   <li>{@code /api/**}, {@code /actuator/**} — REST-клієнти (Postman, curl): HTTP Basic, без сесії й CSRF,
+ *   <li>{@code /api/**}, {@code /actuator/**}, {@code /comments/**} (лаб 10) — REST-клієнти (Postman, curl): HTTP Basic, без сесії й CSRF,
  *       відповіді 401/403 у форматі ApiError (JSON);</li>
  *   <li>решта — HTML-сторінки: форма логіну, сесія, CSRF-токен у формах, сторінка /403.</li>
  * </ol>
@@ -44,13 +44,14 @@ public class SecurityConfig {
     @Order(1)
     public SecurityFilterChain apiSecurity(HttpSecurity http, ObjectMapper objectMapper) throws Exception {
         JsonSecurityHandlers json = new JsonSecurityHandlers(objectMapper);
-        http.securityMatcher(new OrRequestMatcher(ant("/api/**"), ant("/actuator/**")))
+        http.securityMatcher(new OrRequestMatcher(ant("/api/**"), ant("/actuator/**"), ant("/comments/**")))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(ant("/actuator/health")).permitAll()
                 .requestMatchers(ant(HttpMethod.GET, "/api/**")).hasAnyRole(USER, ADMIN)
                 // відгуки — будь-який автентифікований читач; права на чужий відгук перевіряє CommentService
                 .requestMatchers(ant(HttpMethod.POST, "/api/books/*/comments"), ant("/api/comments/**"),
-                                 ant(HttpMethod.DELETE, "/api/books/*/comments/*")).hasAnyRole(USER, ADMIN)
+                                 ant(HttpMethod.DELETE, "/api/books/*/comments/*"),
+                                 ant(HttpMethod.POST, "/comments/delete")).hasAnyRole(USER, ADMIN)   // лаб 10
                 .requestMatchers(ant("/api/**"), ant("/actuator/**")).hasRole(ADMIN)
                 .anyRequest().denyAll())
             .httpBasic(basic -> basic.authenticationEntryPoint(json))   // без облікових даних → 401 + WWW-Authenticate

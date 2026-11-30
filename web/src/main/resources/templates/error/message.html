@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<!--/* Лаб 10: повідомлення про помилку після редіректу з UiExceptionHandler (Post/Redirect/Get). */-->
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head th:replace="~{fragments/header :: head(#{error.message.title})}">
+    <title>Дію не виконано</title>
+</head>
+<body>
+<header th:replace="~{fragments/header :: header}"></header>
+
+<main>
+    <section class="card error-page">
+        <div class="error-code warn">!</div>
+        <h1 th:text="#{error.message.title}">Дію не виконано</h1>
+        <p class="alert error" th:text="${errorMessage}">Коментар створено більше ніж 24 години тому і не може бути видалений</p>
+        <a class="button" th:href="${backUrl}" th:text="#{error.message.back}">Повернутися</a>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/header :: footer}"></footer>
+</body>
+</html>

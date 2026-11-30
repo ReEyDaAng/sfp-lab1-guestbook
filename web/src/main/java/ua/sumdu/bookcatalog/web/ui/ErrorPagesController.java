@@ -27,4 +27,13 @@ public class ErrorPagesController {
         model.addAttribute("path", req.getRequestURI());
         return "error/404";
     }
+
+    /** Лаб 10: сторінка з повідомленням про помилку після редіректу (flash-атрибути errorMessage, backUrl). */
+    @RequestMapping("/oops")
+    public String oops(Model model) {
+        if (!model.containsAttribute("errorMessage")) {
+            return "redirect:/books";   // пряме відкриття без повідомлення
+        }
+        return "error/message";
+    }
 }

@@ -62,7 +62,8 @@ class CommentsApiTest {
                 .andExpect(status().isNotFound());
         mvc.perform(put("/api/comments/1").contentType(MediaType.APPLICATION_JSON).content("{\"text\":\"x\"}")
                         .with(user("Бібліотекар").roles("USER")))
-                .andExpect(status().isConflict()); // власний seed-відгук, старший за 24 години
+                .andExpect(status().isBadRequest())   // лаб 10: власний seed-відгук, старший за 24 години
+                .andExpect(jsonPath("$.error").value("Коментар створено більше ніж 24 години тому і не може бути змінений"));
         mvc.perform(put("/api/comments/1").contentType(MediaType.APPLICATION_JSON).content("{\"text\":\"x\"}"))
                 .andExpect(status().isForbidden()); // лаб 9: чужий відгук
         mvc.perform(get("/api/comments")).andExpect(status().isBadRequest()); // немає bookId

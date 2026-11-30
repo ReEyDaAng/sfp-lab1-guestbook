@@ -128,7 +128,21 @@ class ThymeleafPagesTest {
                 .andExpect(content().string(containsString("Напишіть текст відгуку")));
         // власний відгук, старший за 24 години → бізнес-правило (flash), а не 403
         mvc.perform(post("/books/1/comments/1/delete").with(csrf()).with(user("Бібліотекар").roles("USER")).locale(UK))
-                .andExpect(flash().attribute("flash", org.hamcrest.Matchers.hasToString(matchesPattern(".*commentDeleteDenied.*"))));
+                // лаб 10: CommentTooOldException → UiExceptionHandler → redirect:/oops з повідомленням
+                .andExpect(redirectedUrl("/oops"))
+                .andExpect(flash().attribute("errorMessage", "Коментар створено більше ніж 24 години тому і не може бути видалений"));
+        mvc.perform(get("/oops").locale(UK).flashAttr("errorMessage", "Повідомлення").flashAttr("backUrl", "/books/1"))
+                .andExpect(view().name("error/message"))
+                .andExpect(content().string(allOf(containsString("Дію не виконано"), containsString("Повідомлення"))));
+    }
+
+    @Test
+    void bannedWordsAreShownAsFieldError() throws Exception {
+        mvc.perform(post("/books/2/comments").with(csrf()).with(user("Олена").roles("USER")).locale(UK)
+                        .param("text", "Купуйте рекламу в нашому КАЗИНО"))
+                .andExpect(view().name("book"))
+                .andExpect(model().attributeHasFieldErrors("commentForm", "text"))
+                .andExpect(content().string(containsString("Відгук містить заборонені слова: казино")));
     }
 
     // ---------- Лаб 8: сторінка відгуків користувача ----------

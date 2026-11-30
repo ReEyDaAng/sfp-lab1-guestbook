@@ -16,7 +16,8 @@ public record CatalogProperties(
         @DefaultValue Comments comments,
         @DefaultValue Security security) {
 
-    public record Comments(@DefaultValue("24h") Duration deleteWindow) {
+    /** Лаб 10: banned-words — слова, з якими відгук не приймається (InappropriateCommentException). */
+    public record Comments(@DefaultValue("24h") Duration deleteWindow, @DefaultValue({}) java.util.List<String> bannedWords) {
     }
 
     /** Лаб 9: catalog.security.require-email-confirmation — чи активувати акаунт лише після переходу за посиланням з листа. */

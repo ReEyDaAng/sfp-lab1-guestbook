@@ -79,6 +79,7 @@ catalog:
   default-page-size: 10             # розмір сторінки GET /books, якщо size не передано
   comments:
     delete-window: 24h              # бізнес-правило видалення відгуку → CommentService
+    banned-words: [казино, спам, реклама]   # лаб 10: відгук із цими словами відхиляється (400)
   security:                         # Лаб 9
     require-email-confirmation: true  # новий акаунт активується за посиланням /confirm?code=… з листа
 
@@ -92,3 +93,4 @@ logging:
     org.springframework.web.servlet.DispatcherServlet: INFO   # рядки ініціалізації DispatcherServlet
     org.flywaydb: INFO                                        # Лаб 8: застосовані міграції
     security.audit: INFO                                      # Лаб 9: аудит входів/виходів/відмов у доступі
+    ua.sumdu.bookcatalog.web.aop: INFO                        # Лаб 10: журнали AOP-аспектів

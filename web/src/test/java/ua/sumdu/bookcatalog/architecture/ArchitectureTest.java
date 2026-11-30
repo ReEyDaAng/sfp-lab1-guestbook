@@ -118,4 +118,15 @@ class ArchitectureTest {
             noClasses().that().resideOutsideOfPackage(WEB)
                     .should().dependOnClassesThat().resideInAPackage("org.springframework.security..")
                     .because("authentication is a delivery concern; the domain sees only Actor and roles");
+
+    /** Лаб 10: аспекти — лише в пакеті web.aop; домен не знає про AOP. */
+    @ArchTest
+    static final ArchRule aspects_reside_in_web_aop =
+            classes().that().areAnnotatedWith(org.aspectj.lang.annotation.Aspect.class)
+                    .should().resideInAPackage("ua.sumdu.bookcatalog.web.aop");
+
+    @ArchTest
+    static final ArchRule core_does_not_depend_on_aspectj =
+            noClasses().that().resideInAPackage(CORE)
+                    .should().dependOnClassesThat().resideInAPackage("org.aspectj..");
 }

@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-import ua.sumdu.bookcatalog.core.error.BusinessRuleViolationException;
+import ua.sumdu.bookcatalog.core.error.InappropriateCommentException;
 import ua.sumdu.bookcatalog.core.error.ValidationException;
 import ua.sumdu.bookcatalog.core.model.Actor;
 import ua.sumdu.bookcatalog.core.model.Book;
@@ -184,7 +184,14 @@ public class BooksPageController {
             fillBookPage(id, model, Actors.of(auth));
             return "book";
         }
-        Comment c = comments.add(id, auth.getName(), form.getText());   // лаб 9: автор — поточний користувач
+        Comment c;
+        try {
+            c = comments.add(id, auth.getName(), form.getText());   // лаб 9: автор — поточний користувач
+        } catch (InappropriateCommentException e) {             // лаб 10: заборонені слова → помилка поля форми
+            binding.rejectValue("text", "comment.inappropriate", new Object[]{String.join(", ", e.words())}, e.getMessage());
+            fillBookPage(id, model, Actors.of(auth));
+            return "book";
+        }
         log.info("Comment created: id={}, bookId={}, author='{}', length={}", c.id(), c.bookId(), c.author(), c.text().length());
         redirect.addFlashAttribute("flash", new Flash("ok", "flash.commentAdded", c.author()));
         return "redirect:/books/" + id;
@@ -193,13 +200,10 @@ public class BooksPageController {
     @PostMapping("/{id}/comments/{commentId}/delete")
     public String deleteComment(@PathVariable long id, @PathVariable long commentId, RedirectAttributes redirect,
                                 Authentication auth) {
-        try {
-            Comment c = comments.delete(id, commentId, Actors.of(auth));   // чужий відгук → ForbiddenException → 403
-            log.info("Comment deleted: id={}, bookId={}", c.id(), c.bookId());
-            redirect.addFlashAttribute("flash", new Flash("ok", "flash.commentDeleted", c.author()));
-        } catch (BusinessRuleViolationException e) {
-            redirect.addFlashAttribute("flash", new Flash("error", "flash.commentDeleteDenied", String.valueOf(commentId)));
-        }
+        // чужий відгук → ForbiddenException → 403; старий відгук → CommentTooOldException → UiExceptionHandler → /oops
+        Comment c = comments.delete(id, commentId, Actors.of(auth));
+        log.info("Comment deleted: id={}, bookId={}", c.id(), c.bookId());
+        redirect.addFlashAttribute("flash", new Flash("ok", "flash.commentDeleted", c.author()));
         return "redirect:/books/" + id;
     }
 

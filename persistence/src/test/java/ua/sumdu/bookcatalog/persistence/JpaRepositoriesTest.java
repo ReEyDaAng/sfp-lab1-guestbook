@@ -160,4 +160,15 @@ class JpaRepositoriesTest {
         assertEquals("Іван Котляревський", catalog.findById(b.id()).orElseThrow().author());
         assertFalse(catalog.update(99999, "x", "y", 2000));
     }
+
+    // ---------- Лаб 10 ----------
+
+    @Test
+    void deleteWithinBookOnly() {
+        long kobzar = catalog.search("Кобзар", PageRequest.of(1, 1, null)).items().get(0).id();
+        long commentId = comments.findByBookId(kobzar).get(0).id();
+        assertFalse(comments.delete(kobzar + 1, commentId), "comment belongs to another book");
+        assertTrue(comments.delete(kobzar, commentId));
+        assertTrue(comments.findById(commentId).isEmpty());
+    }
 }

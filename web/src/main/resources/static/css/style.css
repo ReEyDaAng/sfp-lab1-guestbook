@@ -86,3 +86,5 @@ main.narrow { max-width: 460px; }
 .as-user { margin: 0 0 6px; }
 .title-row { display: flex; justify-content: space-between; align-items: center; }
 .title-row h1 { margin-bottom: 14px; }
+.error-code.warn { color: #a36b00; }
+.error-page .alert { display: inline-block; margin: 6px 0 16px; }

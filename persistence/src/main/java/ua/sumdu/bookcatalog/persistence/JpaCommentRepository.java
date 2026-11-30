@@ -77,6 +77,18 @@ public class JpaCommentRepository implements CommentRepositoryPort {
         }).orElse(false);
     }
 
+    /** Лаб 10: видалення лише в межах указаної книги. */
+    @Override
+    @Transactional
+    public boolean delete(long bookId, long commentId) {
+        return comments.findById(commentId)
+                .filter(c -> c.getBook().getId() == bookId)   // id проксі книги відомий без SELECT
+                .map(c -> {
+                    comments.delete(c);
+                    return true;
+                }).orElse(false);
+    }
+
     @Override
     @Transactional
     public boolean delete(long id) {

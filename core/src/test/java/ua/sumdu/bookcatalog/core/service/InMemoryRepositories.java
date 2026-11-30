@@ -140,6 +140,12 @@ class InMemoryRepositories {
         }
 
         @Override
+        public boolean delete(long bookId, long commentId) {
+            Comment c = comments.get(commentId);
+            return c != null && c.bookId() == bookId && comments.remove(commentId) != null;
+        }
+
+        @Override
         public boolean updateText(long id, String text) {
             Comment c = comments.get(id);
             if (c == null) return false;

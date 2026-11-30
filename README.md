@@ -1,9 +1,24 @@
-# Каталог книг: Spring Boot + Spring Security + Spring Data JPA + Flyway (Maven multi-module core / persistence / web, H2)
+# Каталог книг: Spring Boot + Spring Security + Spring Data JPA + Flyway + AOP (Maven multi-module core / persistence / web, H2)
 
 Дисципліна «Сучасні фреймворки програмування».
-Гілки: `lab2` — Servlet API, `lab3-javalin` — Javalin, `lab4-spring` — Spring Core & Boot, `lab5-mvc` — Spring MVC, `lab6-thymeleaf` — Thymeleaf, `lab7-freemarker` — FreeMarker + e-mail, `lab8-jpa` — JPA, Hibernate, Flyway, **`lab9-security` — Spring Security** (ця гілка).
+Гілки: `lab2` — Servlet API, `lab3-javalin` — Javalin, `lab4-spring` — Spring Core & Boot, `lab5-mvc` — Spring MVC, `lab6-thymeleaf` — Thymeleaf, `lab7-freemarker` — FreeMarker + e-mail, `lab8-jpa` — JPA, Hibernate, Flyway, `lab9-security` — Spring Security, **`lab10-aop` — винятки, AOP, тестування** (ця гілка).
 Каталог книг із відгуками, пошуком, пагінацією та видаленням відгуку за бізнес-правилом.
 Архітектурні правила перевіряються ArchUnit-тестами.
+
+## Лабораторна № 10: винятки, AOP, тестування
+
+- `CommentService.delete(bookId, commentId, createdAt, actor)` (core): ідентифікатори > 0, `createdAt` обов'язковий і збігається зі збереженим, правило 24 год, книга існує, права автора; лише потім порт `CommentRepositoryPort.delete(bookId, commentId)`.
+- Власні винятки core: `InvalidCommentDeleteException` (400), `CommentTooOldException` (400), `BookNotFoundException` (404), `InappropriateCommentException` (400, заборонені слова `catalog.comments.banned-words`).
+- `web/.../api/GlobalApiExceptionHandler` (`@RestControllerAdvice`): ці винятки → `{"error": "..."}` + журнал SLF4J.
+- `POST /comments/delete` (`CommentsController`, HTTP Basic): параметри `bookId`, `commentId`, `createdAt` (ISO-8601).
+- `ServiceConfig` (раніше `DomainConfig`) реєструє сервіси core як біни.
+- AOP (`web/.../aop`): `CommentServiceLoggingAspect` — параметри, час і помилки `CommentService.delete(..)`; `ServiceTimingAspect` — час усіх методів `core.service..*`.
+- HTML: порушення бізнес-правила → `UiExceptionHandler` → redirect `/oops` з повідомленням.
+- Тести: `CommentServiceTest` (JUnit 5 + Mockito, core), `CommentDeleteExceptionIT` (`@SpringBootTest` + MockMvc + `@MockitoBean`), `CommentDeleteFlowTest` (реальний сервіс, журнали аспектів).
+
+```powershell
+curl.exe -i -u reader:Reader_2026 -X POST http://localhost:8081/comments/delete -d bookId=1 -d commentId=1 -d createdAt=2026-11-27T21:16:00Z
+```
 
 ## Лабораторна № 9: Spring Security
 
@@ -162,7 +177,7 @@ mvn test                               # 34 тести: core 12, persistence 4, 
 | Що | Де |
 |---|---|
 | `@SpringBootApplication`, `main()` | `web/.../BookCatalogApplication.java` (сканування `ua.sumdu.bookcatalog`) |
-| `@Configuration` + `@Bean` (`Clock`, `CatalogService`, `CommentService`) | `web/.../config/DomainConfig.java` |
+| `@Configuration` + `@Bean` (`Clock`, `CatalogService`, `CommentService`) | `web/.../config/ServiceConfig.java` |
 | `@ConfigurationProperties("catalog")` | `web/.../config/CatalogProperties.java` |
 | `@RestController`, `@Controller`, `@RestControllerAdvice` | `web/.../api/*` |
 | `@Service` (перелік бінів), `@Component` (фільтр журналу) | `web/.../support/*` |
@@ -191,7 +206,7 @@ mvn test                               # 34 тести: core 12, persistence 4, 
 
 - `core` (jar): `Book`, `Comment`, `User`, `CommentWithBook`, `BookDetails`, `Page`, `PageRequest`, `SortField`, порти `CatalogRepositoryPort`, `CommentRepositoryPort`, `UserRepositoryPort`, сервіси `CatalogService`, `CommentService`, `UserService`, доменні винятки.
 - `persistence` (jar): JPA-сутності, інтерфейси Spring Data, `@Repository`-адаптери `Jpa*Repository`, міграції Flyway; `EntityManagerFactory`, `DataSource` і Flyway налаштовує автоконфігурація.
-- `web` (jar, Spring Boot): `BookCatalogApplication`, `config/` (`DomainConfig`, `CatalogProperties`), `api/` (контролери, обробник помилок), `support/`, статичні сторінки в `resources/static`.
+- `web` (jar, Spring Boot): `BookCatalogApplication`, `config/` (`ServiceConfig`, `CatalogProperties`), `api/` (контролери, обробник помилок), `support/`, статичні сторінки в `resources/static`.
 
 `web` залежить від `persistence` лише зі scope `runtime`: модуль потрапляє у виконуваний JAR, але під час компіляції класи `persistence` для `web` недоступні.
 
@@ -216,7 +231,7 @@ JDK 24.0.2 (компіляція з `--release 21`), Maven 3.9.9, Spring Boot 3.
 `sort`: `title`, `author` або `year`, опційно `,asc` / `,desc` (наприклад `year,desc`). `page` рахується з 1, `size` за замовчуванням 10.
 Будь-яка 5xx-помилка (збій БД тощо) повертає 500. Непідтримуваний метод отримує 405, невідомий шлях — 404.
 
-Усі помилки мають однаковий JSON-формат (`@RestControllerAdvice ApiExceptionHandler`):
+Усі помилки мають однаковий JSON-формат (`@RestControllerAdvice GlobalApiExceptionHandler`):
 
 ```json
 {"timestamp":"2026-11-29T18:41:09Z","status":409,"error":"Conflict",
@@ -242,3 +257,4 @@ JDK 24.0.2 (компіляція з `--release 21`), Maven 3.9.9, Spring Boot 3.
 9. Класи `@Configuration` — лише у `web`.
 10. JPA, Hibernate і Spring Data — лише в `persistence`; `@Entity` — лише в пакеті `persistence.entity`.
 11. Spring Security — лише у `web` (лаб 9).
+12. Аспекти (`@Aspect`) — лише у `web.aop`; `core` не залежить від AspectJ (лаб 10).

@@ -77,8 +77,12 @@ class BooksApiTest {
         mvc.perform(delete(location)).andExpect(status().isNoContent());
         mvc.perform(delete(location)).andExpect(status().isNotFound());
         // лаб 9: seed-відгук Бібліотекаря 3-денної давності — автору 409 (вікно минуло), чужому читачу 403
-        mvc.perform(delete("/api/books/1/comments/1").with(user("Бібліотекар").roles("USER"))).andExpect(status().isConflict());
-        mvc.perform(delete("/api/books/1/comments/1").with(user("reader").roles("USER"))).andExpect(status().isForbidden());
+        // лаб 10: CommentTooOldException → GlobalApiExceptionHandler → 400 {"error": "..."}
+        // (правило 24 год перевіряється раніше за авторство, тож і чужому читачу — 400)
+        mvc.perform(delete("/api/books/1/comments/1").with(user("Бібліотекар").roles("USER")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Коментар створено більше ніж 24 години тому і не може бути видалений"));
+        mvc.perform(delete("/api/books/1/comments/1").with(user("reader").roles("USER"))).andExpect(status().isBadRequest());
     }
 
     /**

@@ -21,10 +21,10 @@ import java.time.Clock;
  * Параметри методів — це ін'єкція залежностей: Spring передає готові біни портів (з persistence),
  * годинника і налаштувань.
  */
-@Configuration
-public class DomainConfig {
+@Configuration   // лаб 10: перейменовано з DomainConfig (ServiceConfig за методичкою)
+public class ServiceConfig {
 
-    private static final Logger log = LoggerFactory.getLogger(DomainConfig.class);
+    private static final Logger log = LoggerFactory.getLogger(ServiceConfig.class);
 
     /** Кастомний бін: системний годинник UTC (у тестах його можна підмінити фіксованим). */
     @Bean
@@ -40,8 +40,10 @@ public class DomainConfig {
     @Bean
     public CommentService commentService(CatalogRepositoryPort books, CommentRepositoryPort comments,
                                          UserRepositoryPort users, Clock clock, CatalogProperties props) {
-        log.info("CommentService: delete window = {} (catalog.comments.delete-window)", props.comments().deleteWindow());
-        return new CommentService(books, comments, users, clock, props.comments().deleteWindow());
+        log.info("CommentService: delete window = {}, banned words = {} (catalog.comments.*)",
+                props.comments().deleteWindow(), props.comments().bannedWords());
+        return new CommentService(books, comments, users, clock, props.comments().deleteWindow(),
+                java.util.Set.copyOf(props.comments().bannedWords()));
     }
 
     /**
