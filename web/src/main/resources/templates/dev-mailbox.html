@@ -8,20 +8,21 @@
 <body>
 <header th:replace="~{fragments/header :: header}"></header>
 <main class="wide">
-    <h1>Вхідні · reader@localhost</h1>
+    <h1>Усі листи тестового SMTP-сервера</h1>
     <p class="muted">Тестовий SMTP-сервер GreenMail (localhost:3025, профіль <code>local-mail</code>).
         Листи надіслав MailService через JavaMailSender.</p>
 
-    <p class="card empty" th:if="${#lists.isEmpty(messages)}">Листів ще немає — додайте книгу через форму.</p>
+    <p class="card empty" th:if="${#lists.isEmpty(messages)}">Листів ще немає — додайте книгу або зареєструйтеся.</p>
 
     <div class="mailbox" th:unless="${#lists.isEmpty(messages)}">
         <table class="card inbox">
-            <thead><tr><th>#</th><th>Тема</th><th>Від</th><th>Отримано</th></tr></thead>
+            <thead><tr><th>#</th><th>Тема</th><th>Від</th><th>Кому</th><th>Отримано</th></tr></thead>
             <tbody>
             <tr th:each="m : ${messages}" th:classappend="${m.index == open} ? 'selected'">
                 <td th:text="${m.index + 1}">1</td>
                 <td><a th:href="@{/dev/mailbox(open=${m.index})}" th:text="${m.subject}">Тема</a></td>
                 <td th:text="${m.from}">bookapp@localhost</td>
+                <td th:text="${m.to}">reader@localhost</td>
                 <td th:text="${m.date}">2026-11-29 23:00:00</td>
             </tr>
             </tbody>

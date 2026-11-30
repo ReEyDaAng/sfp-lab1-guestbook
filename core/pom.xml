@@ -14,13 +14,17 @@
     <packaging>jar</packaging>
     <name>Book Catalog :: core</name>
 
-    <!-- Лаб 8: єдина залежність core — стандартна анотація Jakarta EE @Transactional
-         (лише метадані, без реалізації). Її інтерпретує контейнер (Spring), сам core
-         від Spring і JPA не залежить. -->
+    <!-- Залежності core — лише стандартні анотації Jakarta EE (метадані без реалізації),
+         які інтерпретує контейнер (Spring); сам core від Spring, JPA і Spring Security не залежить:
+         лаб 8 — @Transactional (jakarta.transaction), лаб 9 — @RolesAllowed (jakarta.annotation.security). -->
     <dependencies>
         <dependency>
             <groupId>jakarta.transaction</groupId>
             <artifactId>jakarta.transaction-api</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>jakarta.annotation</groupId>
+            <artifactId>jakarta.annotation-api</artifactId>
         </dependency>
     </dependencies>
 

@@ -4,6 +4,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import ua.sumdu.bookcatalog.core.port.CatalogRepositoryPort;
 import ua.sumdu.bookcatalog.core.port.CommentRepositoryPort;
 import ua.sumdu.bookcatalog.core.port.UserRepositoryPort;
@@ -43,9 +44,12 @@ public class DomainConfig {
         return new CommentService(books, comments, users, clock, props.comments().deleteWindow());
     }
 
-    /** Лаб 8: сервіс користувачів (порт UserRepositoryPort реалізує JpaUserRepository). */
+    /**
+     * Лаб 8: сервіс користувачів (порт UserRepositoryPort реалізує JpaUserRepository).
+     * Лаб 9: порт PasswordHasher реалізовано методом BCryptPasswordEncoder.encode.
+     */
     @Bean
-    public UserService userService(UserRepositoryPort users) {
-        return new UserService(users);
+    public UserService userService(UserRepositoryPort users, PasswordEncoder passwordEncoder) {
+        return new UserService(users, passwordEncoder::encode);
     }
 }

@@ -111,4 +111,11 @@ class ArchitectureTest {
             constructors().that().areDeclaredInClassesThat().resideInAPackage(CORE)
                     .and().areDeclaredInClassesThat().areNotEnums()
                     .should().bePublic();
+
+    /** Лаб 9: Spring Security — лише у web; core перевіряє права через Actor і стандартну @RolesAllowed. */
+    @ArchTest
+    static final ArchRule spring_security_is_used_only_in_web =
+            noClasses().that().resideOutsideOfPackage(WEB)
+                    .should().dependOnClassesThat().resideInAPackage("org.springframework.security..")
+                    .because("authentication is a delivery concern; the domain sees only Actor and roles");
 }

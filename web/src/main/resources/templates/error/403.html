@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<!--/* Лаб 9: 403 Forbidden — користувач увійшов, але його роль не дозволяє дію. */-->
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:lang="${#locale.language}">
+<head th:replace="~{fragments/header :: head(#{error.403})}">
+    <title>Доступ заборонено</title>
+</head>
+<body>
+<header th:replace="~{fragments/header :: header}"></header>
+
+<main>
+    <section class="card error-page">
+        <div class="error-code">403</div>
+        <h1 th:text="#{error.403}">Доступ заборонено</h1>
+        <p class="muted">
+            <span th:text="#{error.403.hint}">Ваша роль не дозволяє цю дію.</span>
+            <span sec:authorize="isAuthenticated()">
+                (<span sec:authentication="name">reader</span>,
+                <span th:text="${#authorization.expression('hasRole(''ADMIN'')')} ? #{user.role.ADMIN} : #{user.role.USER}">Читач</span>)
+            </span>
+        </p>
+        <p class="muted small" th:text="${path}">/books/add</p>
+        <a class="button" th:href="@{/books}" th:text="#{error.back}">Повернутися до списку книг</a>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/header :: footer}"></footer>
+</body>
+</html>

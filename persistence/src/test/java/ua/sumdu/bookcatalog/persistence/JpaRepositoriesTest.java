@@ -11,6 +11,7 @@ import ua.sumdu.bookcatalog.core.model.Book;
 import ua.sumdu.bookcatalog.core.model.Comment;
 import ua.sumdu.bookcatalog.core.model.CommentWithBook;
 import ua.sumdu.bookcatalog.core.model.User;
+import ua.sumdu.bookcatalog.core.model.UserAccount;
 import ua.sumdu.bookcatalog.core.page.Page;
 import ua.sumdu.bookcatalog.core.page.PageRequest;
 import ua.sumdu.bookcatalog.persistence.entity.CommentEntity;
@@ -41,10 +42,10 @@ class JpaRepositoriesTest {
     @Autowired JdbcTemplate jdbc;   // лише в тесті — щоб перевірити стан таблиць незалежно від Hibernate
 
     @Test
-    void flywayAppliedBothMigrations() {
+    void flywayAppliedAllMigrations() {
         List<String> versions = jdbc.queryForList(
                 "SELECT \"version\" FROM \"flyway_schema_history\" WHERE \"success\" AND \"version\" IS NOT NULL ORDER BY \"installed_rank\"", String.class);
-        assertEquals(List.of("1", "2"), versions);
+        assertEquals(List.of("1", "2", "3", "4"), versions);
         assertEquals(18, catalog.search(null, PageRequest.of(1, 50, null)).totalItems());
     }
 
@@ -101,7 +102,7 @@ class JpaRepositoriesTest {
     @Test
     void deletingBookCascadesToComments() {
         long kobzar = catalog.search("Кобзар", PageRequest.of(1, 1, null)).items().get(0).id();
-        assertEquals(2, comments.findByBookId(kobzar).size());
+        assertEquals(3, comments.findByBookId(kobzar).size());   // 2 з V2 + 1 з V4
 
         assertTrue(catalog.delete(kobzar));
         em.flush();
@@ -123,5 +124,40 @@ class JpaRepositoriesTest {
         em.clear();
         CommentEntity fetched = commentRepository.findByUserId(c.getUser().getId()).get(0);
         assertTrue(Hibernate.isInitialized(fetched.getBook()), "JOIN FETCH завантажує книгу одразу");
+    }
+
+    // ---------- Лаб 9 ----------
+
+    @Test
+    void seededAccountsHaveBcryptHashes() {
+        UserAccount admin = users.findAccountByUsername("admin").orElseThrow();
+        assertEquals("ADMIN", admin.role());
+        assertTrue(admin.passwordHash().startsWith("$2a$10$"));
+        assertTrue(admin.canLogIn());
+        assertFalse(users.findAccountByUsername("Олена").orElseThrow().canLogIn(), "author without password");
+    }
+
+    @Test
+    void registerAndConfirmAccount() {
+        User u = users.register("newbie", "newbie@example.com", "$2a$10$hash", "USER", false, "code-123");
+        assertTrue(users.existsByUsername("newbie"));
+        assertTrue(users.existsByEmail("newbie@example.com"));
+        assertFalse(users.findAccountByUsername("newbie").orElseThrow().enabled());
+
+        assertEquals(u.id(), users.confirm("code-123").orElseThrow().id());
+        em.flush();
+        em.clear();
+        assertTrue(users.findAccountByUsername("newbie").orElseThrow().enabled());
+        assertTrue(users.confirm("code-123").isEmpty(), "code is cleared after confirmation");
+    }
+
+    @Test
+    void updateBook() {
+        Book b = catalog.add("Енеїда", "Котляревський", 1798);
+        assertTrue(catalog.update(b.id(), "Енеїда", "Іван Котляревський", 1798));
+        em.flush();
+        em.clear();
+        assertEquals("Іван Котляревський", catalog.findById(b.id()).orElseThrow().author());
+        assertFalse(catalog.update(99999, "x", "y", 2000));
     }
 }

@@ -6,6 +6,8 @@ package ua.sumdu.bookcatalog.core.model;
  */
 public record User(long id, String username, String role) {
 
+    /** Лаб 9: префікс ролей Spring Security додається у web-шарі (ROLE_USER, ROLE_ADMIN). */
+
     public static final String ROLE_USER = "USER";
     public static final String ROLE_ADMIN = "ADMIN";
 }

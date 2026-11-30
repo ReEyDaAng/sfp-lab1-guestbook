@@ -7,6 +7,8 @@ import com.icegreen.greenmail.util.ServerSetupTest;
 import jakarta.mail.internet.MimeMessage;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.test.context.support.WithMockUser;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -38,6 +40,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "catalog.mail.logo-url=https://example.org/logo.png"
 })
 @AutoConfigureMockMvc
+@WithMockUser(username = "admin", roles = "ADMIN")   // лаб 9: додавати книги може лише ADMIN
 class MailNotificationTest {
 
     @RegisterExtension
@@ -54,7 +57,7 @@ class MailNotificationTest {
 
     @Test
     void addingRareBookSendsHtmlEmail() throws Exception {
-        mvc.perform(post("/books/add").locale(Locale.forLanguageTag("uk"))
+        mvc.perform(post("/books/add").with(csrf()).locale(Locale.forLanguageTag("uk"))
                         .param("title", "Енеїда").param("author", "Іван Котляревський").param("year", "1798"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(flash().attribute("flash", org.hamcrest.Matchers.hasToString(
@@ -81,7 +84,7 @@ class MailNotificationTest {
 
     @Test
     void modernBookEmailHasNoRareBlock() throws Exception {
-        mvc.perform(post("/books/add").param("title", "Нова книга").param("author", "Автор").param("year", "2015"))
+        mvc.perform(post("/books/add").with(csrf()).param("title", "Нова книга").param("author", "Автор").param("year", "2015"))
                 .andExpect(status().is3xxRedirection());
         String decoded = MailTestSupport.html(greenMail.getReceivedMessages()[0]);
         assertTrue(decoded.contains("Нова книга"));

@@ -14,11 +14,11 @@ public final class ApiModels {
     }
 
     /** Тіло POST /books/{id}/comments. */
-    public record CommentRequest(String author, String text) {
+    public record CommentRequest(String text) {   // лаб 9: автор — автентифікований користувач
     }
 
     /** Тіло POST /comments: книга вказується в тілі. */
-    public record NewCommentRequest(Long bookId, String author, String text) {
+    public record NewCommentRequest(Long bookId, String text) {
     }
 
     /** Тіло PUT /comments/{id}. */

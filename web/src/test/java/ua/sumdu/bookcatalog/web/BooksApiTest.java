@@ -1,6 +1,8 @@
 package ua.sumdu.bookcatalog.web;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.security.test.context.support.WithMockUser;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -20,6 +22,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /** HTTP-контракти через MockMvc: повний контекст Spring, але без реального порту. */
 @SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:api-test;DB_CLOSE_DELAY=-1")
 @AutoConfigureMockMvc
+@WithMockUser(username = "admin", roles = "ADMIN")   // лаб 9: API лише для автентифікованих
 class BooksApiTest {
 
     @Autowired
@@ -66,14 +69,16 @@ class BooksApiTest {
     @Test
     void commentLifecycleAndBusinessRule() throws Exception {
         MvcResult created = mvc.perform(post("/api/books/2/comments").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"author\":\"Олена\",\"text\":\"Чудова п'єса\"}"))
+                        .content("{\"text\":\"Чудова п'єса\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.deletable").value(true))
                 .andReturn();
         String location = created.getResponse().getHeader("Location");
         mvc.perform(delete(location)).andExpect(status().isNoContent());
         mvc.perform(delete(location)).andExpect(status().isNotFound());
-        mvc.perform(delete("/api/books/1/comments/1")).andExpect(status().isConflict()); // seed-відгук 3-денної давності
+        // лаб 9: seed-відгук Бібліотекаря 3-денної давності — автору 409 (вікно минуло), чужому читачу 403
+        mvc.perform(delete("/api/books/1/comments/1").with(user("Бібліотекар").roles("USER"))).andExpect(status().isConflict());
+        mvc.perform(delete("/api/books/1/comments/1").with(user("reader").roles("USER"))).andExpect(status().isForbidden());
     }
 
     /**
@@ -84,7 +89,7 @@ class BooksApiTest {
     @org.springframework.transaction.annotation.Transactional
     void deleteBookCascadesToComments() throws Exception {
         mvc.perform(post("/api/books/16/comments").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"author\":\"Тестер\",\"text\":\"Буде видалено разом із книгою\"}"))
+                        .content("{\"text\":\"Буде видалено разом із книгою\"}"))
                 .andExpect(status().isCreated());
         mvc.perform(delete("/api/books/16")).andExpect(status().isNoContent());
         mvc.perform(get("/api/books/16").accept(MediaType.APPLICATION_JSON)).andExpect(status().isNotFound());

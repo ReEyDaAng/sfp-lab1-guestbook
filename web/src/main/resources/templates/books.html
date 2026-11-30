@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:lang="${#locale.language}">
 <head th:replace="~{fragments/header :: head(#{books.title})}">
     <title>Список книг</title>
 </head>
@@ -8,7 +9,10 @@
 
 <main>
     <div th:replace="~{fragments/header :: flash}"></div>
-    <h1 th:text="#{books.title}">Список книг</h1>
+    <div class="title-row">
+        <h1 th:text="#{books.title}">Список книг</h1>
+        <a class="button" sec:authorize="hasRole('ADMIN')" th:href="@{/books/add}" th:text="#{form.add}">Додати книгу</a>
+    </div>
 
     <form class="card toolbar" th:action="@{/books}" method="get">
         <input type="search" name="q" th:value="${q}" th:placeholder="#{books.search.placeholder}" maxlength="100">
@@ -29,7 +33,7 @@
         <h2 th:text="#{books.empty}">Немає книг</h2>
         <p th:unless="${#strings.isEmpty(q)}" th:text="#{books.empty.query(${q})}">За запитом нічого не знайдено.</p>
         <p class="muted" th:text="#{books.empty.hint}">Спробуйте інший запит або додайте нову книгу.</p>
-        <a class="button" th:href="@{/books/add}" th:text="#{form.add}">Додати книгу</a>
+        <a class="button" sec:authorize="hasRole('ADMIN')" th:href="@{/books/add}" th:text="#{form.add}">Додати книгу</a>
     </div>
 
     <!--/* Інакше — таблиця: th:each по колекції books з моделі */-->

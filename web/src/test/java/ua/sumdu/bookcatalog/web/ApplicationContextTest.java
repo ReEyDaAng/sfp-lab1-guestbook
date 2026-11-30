@@ -80,7 +80,7 @@ class ApplicationContextTest {
         var names = context.getBean(BeanInventory.class).applicationBeans().stream().map(BeanInventory.BeanInfo::name).toList();
         assertTrue(names.containsAll(java.util.List.of("booksApiController", "booksPageController", "catalogService", "commentService", "clock",
                 "jpaCatalogRepository", "jpaCommentRepository", "jpaUserRepository", "userService", "usersPageController",
-                "mailService", "emailTemplateProcessor")), names.toString());
+                "mailService", "emailTemplateProcessor", "databaseUserDetailsService", "authController")), names.toString());
     }
 
     /** Лаб 8: @jakarta.transaction.Transactional у core → Spring обгортає сервіс транзакційним проксі. */
@@ -88,5 +88,15 @@ class ApplicationContextTest {
     void transactionalCoreServiceIsProxied() {
         assertTrue(org.springframework.aop.support.AopUtils.isAopProxy(commentService));
         assertTrue(org.springframework.aop.support.AopUtils.isAopProxy(context.getBean(CatalogService.class)));
+    }
+
+    /** Лаб 9: два ланцюги фільтрів Spring Security, власний UserDetailsService і BCrypt. */
+    @Test
+    void securityBeans() {
+        assertEquals(2, context.getBeansOfType(org.springframework.security.web.SecurityFilterChain.class).size());
+        assertTrue(context.getBean(org.springframework.security.core.userdetails.UserDetailsService.class)
+                instanceof ua.sumdu.bookcatalog.web.security.DatabaseUserDetailsService);
+        assertTrue(context.getBean(org.springframework.security.crypto.password.PasswordEncoder.class)
+                instanceof org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder);
     }
 }

@@ -1,9 +1,40 @@
-# Каталог книг: Spring Boot + Spring Data JPA (Hibernate) + Flyway (Maven multi-module core / persistence / web, H2)
+# Каталог книг: Spring Boot + Spring Security + Spring Data JPA + Flyway (Maven multi-module core / persistence / web, H2)
 
 Дисципліна «Сучасні фреймворки програмування».
-Гілки: `lab2` — Servlet API, `lab3-javalin` — Javalin, `lab4-spring` — Spring Core & Boot, `lab5-mvc` — Spring MVC, `lab6-thymeleaf` — Thymeleaf, `lab7-freemarker` — FreeMarker + e-mail, **`lab8-jpa` — JPA, Hibernate, Flyway** (ця гілка).
+Гілки: `lab2` — Servlet API, `lab3-javalin` — Javalin, `lab4-spring` — Spring Core & Boot, `lab5-mvc` — Spring MVC, `lab6-thymeleaf` — Thymeleaf, `lab7-freemarker` — FreeMarker + e-mail, `lab8-jpa` — JPA, Hibernate, Flyway, **`lab9-security` — Spring Security** (ця гілка).
 Каталог книг із відгуками, пошуком, пагінацією та видаленням відгуку за бізнес-правилом.
 Архітектурні правила перевіряються ArchUnit-тестами.
+
+## Лабораторна № 9: Spring Security
+
+Демо-акаунти (міграція `db/seed/V4__seed_accounts.sql`, паролі зберігаються як BCrypt-хеші):
+
+| Логін | Пароль | Роль |
+|---|---|---|
+| `admin` | `Admin_2026` | ADMIN — повний доступ: додавання, редагування, видалення книг; H2 Console; модерація відгуків |
+| `reader` | `Reader_2026` | USER — перегляд каталогу й відгуків, власні відгуки |
+
+| Маршрут | Гість | USER | ADMIN |
+|---|---|---|---|
+| `/login`, `/register`, `/confirm`, `/css/**`, `/js/**`, `/images/**` | так | так | так |
+| `GET /books/**`, `GET /users/**` | → `/login` | так | так |
+| `POST /books/{id}/comments`, видалення власного відгуку | → `/login` | так | так |
+| `/books/add`, `/books/{id}/edit`, `/books/{id}/delete`, `/h2-console` | → `/login` | 403 | так |
+| `GET /api/**` (HTTP Basic) | 401 | так | так |
+| `POST/PUT/DELETE /api/**` (крім відгуків) | 401 | 403 | так |
+
+- `web/.../security/SecurityConfig` — два `SecurityFilterChain`: `/api/**` + `/actuator/**` (HTTP Basic, stateless, JSON 401/403) і сторінки (форма `/login`, CSRF, logout → `/login?logout`, відмова → `/403`).
+- `DatabaseUserDetailsService` — власний `UserDetailsService`: `UserService` (core) → `UserRepositoryPort` → JPA.
+- Реєстрація `/register`: роль USER, пароль → `BCryptPasswordEncoder` (порт `PasswordHasher` у core); підтвердження e-mail `/confirm?code=…` (`catalog.security.require-email-confirmation`). Без SMTP посилання пишеться в журнал; у профілі `local-mail` лист видно на `/dev/mailbox`.
+- Метод-рівнева безпека: `@RolesAllowed("ADMIN")` (JSR-250) на `CatalogService.addBook/updateBook/deleteBook` + `@EnableMethodSecurity(jsr250Enabled = true)`.
+- Права на відгук перевіряє core (`Actor`): автор — протягом 24 год, ADMIN — завжди, інші — 403.
+- Аудит: журнал `security.audit` — `LOGIN_SUCCESS`, `LOGIN_FAILURE`, `LOGOUT`, `ACCESS_DENIED`, `REGISTER`, `EMAIL_CONFIRMED`.
+
+```powershell
+curl.exe -i http://localhost:8081/api/books                       # 401 Unauthorized
+curl.exe -u reader:Reader_2026 http://localhost:8081/api/books     # 200
+curl.exe -i -u reader:Reader_2026 -X DELETE http://localhost:8081/api/books/5   # 403 Forbidden
+```
 
 ## Лабораторна № 8: JPA, Hibernate, Flyway
 
@@ -210,3 +241,4 @@ JDK 24.0.2 (компіляція з `--release 21`), Maven 3.9.9, Spring Boot 3.
 8. `core` не залежить від Spring (`org.springframework..`).
 9. Класи `@Configuration` — лише у `web`.
 10. JPA, Hibernate і Spring Data — лише в `persistence`; `@Entity` — лише в пакеті `persistence.entity`.
+11. Spring Security — лише у `web` (лаб 9).

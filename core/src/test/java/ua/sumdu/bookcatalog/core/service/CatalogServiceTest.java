@@ -56,4 +56,15 @@ class CatalogServiceTest {
         assertThrows(ValidationException.class, () -> service.getBook(0));
         assertThrows(NotFoundException.class, () -> service.getBook(42));
     }
+
+    @Test
+    void updateBookValidatesAndStores() {
+        Book b = service.addBook("Енеїда", "Котляревський", 1798);
+        Book u = service.updateBook(b.id(), " Енеїда ", " Іван Котляревський ", 1798);
+        assertEquals("Іван Котляревський", u.author());
+        assertEquals(u, service.getBook(b.id()).book());
+        assertThrows(NotFoundException.class, () -> service.updateBook(999, "Назва", "Автор", 2000));
+        assertThrows(ValidationException.class, () -> service.updateBook(b.id(), "", "Автор", 2000));
+        assertThrows(ValidationException.class, () -> service.updateBook(0, "Назва", "Автор", 2000));
+    }
 }

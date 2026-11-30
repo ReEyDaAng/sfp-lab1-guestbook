@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:lang="${#locale.language}">
 <head th:replace="~{fragments/header :: head(${book.title})}">
     <title>Книга</title>
 </head>
@@ -16,6 +17,14 @@
             <span th:text="${book.author}">Тарас Шевченко</span> ·
             <span th:text="#{book.year(${book.year})}">Рік видання: 1840</span>
         </p>
+        <!--/* Лаб 9: кнопки адміністратора — для USER не рендеряться */-->
+        <div class="admin-actions" sec:authorize="hasRole('ADMIN')">
+            <a class="button secondary" th:href="@{/books/{id}/edit(id=${book.id})}" th:text="#{book.edit}">Редагувати</a>
+            <form method="post" th:action="@{/books/{id}/delete(id=${book.id})}"
+                  th:data-confirm="#{book.delete.confirm}" onsubmit="return confirm(this.dataset.confirm)">
+                <button type="submit" class="danger" th:text="#{book.delete}">Видалити книгу</button>
+            </form>
+        </div>
     </section>
 
     <h2 th:text="#{comments.title(${#lists.size(comments)})}">Відгуки (0)</h2>
@@ -30,7 +39,7 @@
             <span th:text="${#temporals.format(c.createdAt, 'dd.MM.yyyy HH:mm')}">01.01.2026 10:00</span>
         </div>
         <div class="text" th:text="${c.text}">Текст відгуку</div>
-        <!--/* Кнопка видалення лише поки діє вікно 24 год (th:if), інакше — підказка (th:unless) */-->
+        <!--/* Лаб 9: кнопка видалення — автору (поки діє вікно 24 год) і адміністратору (завжди) */-->
         <form th:if="${c.deletable}" method="post"
               th:action="@{/books/{id}/comments/{cid}/delete(id=${book.id}, cid=${c.id})}">
             <button type="submit" class="danger" th:text="#{comments.delete}">Видалити</button>
@@ -41,9 +50,8 @@
     <h2 th:text="#{comment.form.title}">Додати відгук</h2>
     <form class="card form" th:action="@{/books/{id}/comments(id=${book.id})}" th:object="${commentForm}"
           method="post" novalidate>
-        <label for="author" th:text="#{comment.field.author}">Ваше ім'я</label>
-        <input type="text" th:field="*{author}" th:errorclass="invalid" maxlength="64">
-        <p class="field-error" th:if="${#fields.hasErrors('author')}" th:errors="*{author}">Помилка</p>
+        <p class="muted as-user"><span th:text="#{comment.as}">Ви пишете як</span>
+            <b sec:authentication="name">reader</b></p>
 
         <label for="text" th:text="#{comment.field.text}">Відгук</label>
         <textarea th:field="*{text}" th:errorclass="invalid" maxlength="1000"></textarea>

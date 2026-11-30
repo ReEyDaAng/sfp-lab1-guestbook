@@ -3,6 +3,7 @@ package ua.sumdu.bookcatalog.web.ui;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import ua.sumdu.bookcatalog.core.error.BusinessRuleViolationException;
 import ua.sumdu.bookcatalog.core.error.ValidationException;
+import ua.sumdu.bookcatalog.core.model.Actor;
 import ua.sumdu.bookcatalog.core.model.Book;
 import ua.sumdu.bookcatalog.core.model.BookDetails;
 import ua.sumdu.bookcatalog.core.model.Comment;
@@ -24,6 +26,7 @@ import ua.sumdu.bookcatalog.core.service.CatalogService;
 import ua.sumdu.bookcatalog.core.service.CommentService;
 import ua.sumdu.bookcatalog.web.config.CatalogProperties;
 import ua.sumdu.bookcatalog.web.mail.MailService;
+import ua.sumdu.bookcatalog.web.security.Actors;
 
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -83,14 +86,14 @@ public class BooksPageController {
     @GetMapping("/add")
     public String addForm(Model model) {
         model.addAttribute("book", new BookForm());
-        model.addAttribute("activePage", "add");
+        formMode(model, null);
         return "book-form";
     }
 
     @PostMapping("/add")
     public String add(@Valid @ModelAttribute("book") BookForm form, BindingResult binding,
                       Model model, RedirectAttributes redirect) {
-        model.addAttribute("activePage", "add");
+        formMode(model, null);
         if (binding.hasErrors()) {
             return "book-form"; // та сама форма з введеними значеннями та помилками полів
         }
@@ -116,32 +119,82 @@ public class BooksPageController {
 
     // ---------- сторінка книги з відгуками ----------
 
+    // ---------- Лаб 9: редагування й видалення книги (лише ADMIN: SecurityConfig + @RolesAllowed у core) ----------
+
+    @GetMapping("/{id}/edit")
+    public String editForm(@PathVariable long id, Model model) {
+        Book b = catalog.getBook(id).book();
+        BookForm form = new BookForm();
+        form.setTitle(b.title());
+        form.setAuthor(b.author());
+        form.setYear(b.year());
+        model.addAttribute("book", form);
+        formMode(model, id);
+        return "book-form";
+    }
+
+    @PostMapping("/{id}/edit")
+    public String edit(@PathVariable long id, @Valid @ModelAttribute("book") BookForm form, BindingResult binding,
+                       Model model, RedirectAttributes redirect) {
+        formMode(model, id);
+        if (binding.hasErrors()) {
+            return "book-form";
+        }
+        Book book;
+        try {
+            book = catalog.updateBook(id, form.getTitle(), form.getAuthor(), form.getYear());
+        } catch (ValidationException e) {
+            binding.reject("book.rejected", new Object[]{e.getMessage()}, e.getMessage());
+            return "book-form";
+        }
+        log.info("Book updated: id={}, title='{}'", book.id(), book.title());
+        redirect.addFlashAttribute("flash", new Flash("ok", "flash.bookUpdated", book.title()));
+        return "redirect:/books/" + id;
+    }
+
+    @PostMapping("/{id}/delete")
+    public String deleteBook(@PathVariable long id, RedirectAttributes redirect) {
+        String title = catalog.getBook(id).book().title();
+        catalog.deleteBook(id);
+        log.info("Book deleted: id={}, title='{}' (comments removed by cascade)", id, title);
+        redirect.addFlashAttribute("flash", new Flash("ok", "flash.bookDeleted", title));
+        return "redirect:/books";
+    }
+
+    /** Одна форма book-form.html для додавання й редагування. */
+    private static void formMode(Model model, Long editId) {
+        model.addAttribute("activePage", editId == null ? "add" : "books");
+        model.addAttribute("editId", editId);
+        model.addAttribute("formAction", editId == null ? "/books/add" : "/books/" + editId + "/edit");
+    }
+
     @GetMapping("/{id}")
-    public String book(@PathVariable long id, Model model) {
+    public String book(@PathVariable long id, Model model, Authentication auth) {
         if (!model.containsAttribute("commentForm")) {
             model.addAttribute("commentForm", new CommentForm());
         }
-        fillBookPage(id, model);
+        fillBookPage(id, model, Actors.of(auth));
         return "book";
     }
 
     @PostMapping("/{id}/comments")
     public String addComment(@PathVariable long id, @Valid @ModelAttribute("commentForm") CommentForm form,
-                             BindingResult binding, Model model, RedirectAttributes redirect) {
+                             BindingResult binding, Model model, RedirectAttributes redirect, Authentication auth) {
         if (binding.hasErrors()) {
-            fillBookPage(id, model);
+            fillBookPage(id, model, Actors.of(auth));
             return "book";
         }
-        Comment c = comments.add(id, form.getAuthor(), form.getText());
+        Comment c = comments.add(id, auth.getName(), form.getText());   // лаб 9: автор — поточний користувач
         log.info("Comment created: id={}, bookId={}, author='{}', length={}", c.id(), c.bookId(), c.author(), c.text().length());
         redirect.addFlashAttribute("flash", new Flash("ok", "flash.commentAdded", c.author()));
         return "redirect:/books/" + id;
     }
 
     @PostMapping("/{id}/comments/{commentId}/delete")
-    public String deleteComment(@PathVariable long id, @PathVariable long commentId, RedirectAttributes redirect) {
+    public String deleteComment(@PathVariable long id, @PathVariable long commentId, RedirectAttributes redirect,
+                                Authentication auth) {
         try {
-            Comment c = comments.delete(id, commentId);
+            Comment c = comments.delete(id, commentId, Actors.of(auth));   // чужий відгук → ForbiddenException → 403
             log.info("Comment deleted: id={}, bookId={}", c.id(), c.bookId());
             redirect.addFlashAttribute("flash", new Flash("ok", "flash.commentDeleted", c.author()));
         } catch (BusinessRuleViolationException e) {
@@ -150,11 +203,11 @@ public class BooksPageController {
         return "redirect:/books/" + id;
     }
 
-    private void fillBookPage(long id, Model model) {
+    private void fillBookPage(long id, Model model, Actor actor) {
         BookDetails details = catalog.getBook(id);
         List<CommentRow> rows = details.comments().stream()
                 .map(c -> new CommentRow(c.id(), c.userId(), c.author(), c.text(),
-                        LocalDateTime.ofInstant(c.createdAt(), ZONE), comments.canDelete(c)))
+                        LocalDateTime.ofInstant(c.createdAt(), ZONE), comments.canDelete(c, actor)))
                 .toList();
         model.addAttribute("book", details.book());
         model.addAttribute("comments", rows);

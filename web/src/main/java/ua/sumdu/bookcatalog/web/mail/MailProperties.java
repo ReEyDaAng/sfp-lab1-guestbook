@@ -18,4 +18,9 @@ public record MailProperties(
     public boolean configured() {
         return enabled && to != null && !to.isBlank() && from != null && !from.isBlank();
     }
+
+    /** Лаб 9: для листа підтвердження адресат — сам користувач, потрібен лише відправник. */
+    public boolean canSend() {
+        return enabled && from != null && !from.isBlank();
+    }
 }

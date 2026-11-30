@@ -1,6 +1,7 @@
 package ua.sumdu.bookcatalog.web;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -25,6 +26,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /** Перевірка MVC-конфігурації: @EnableWebMvc, автоматична реєстрація DispatcherServlet, налаштування WebConfig. */
 @SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:mvc-test;DB_CLOSE_DELAY=-1")
 @AutoConfigureMockMvc
+@WithMockUser(roles = "USER")
 class WebMvcConfigTest {
 
     @Autowired
@@ -51,7 +53,7 @@ class WebMvcConfigTest {
     @Test
     void webConfigProvidesStaticFilesForwardsAndJackson() throws Exception {
         mvc.perform(get("/")).andExpect(redirectedUrl("/books"));
-        mvc.perform(get("/style.css")).andExpect(status().isOk());
+        mvc.perform(get("/css/style.css")).andExpect(status().isOk());
         mvc.perform(get("/api/mvc"))
                 .andExpect(jsonPath("$.enableWebMvc").value(true))
                 .andExpect(jsonPath("$.dispatcherServlet.urlMappings[0]").value("/"))

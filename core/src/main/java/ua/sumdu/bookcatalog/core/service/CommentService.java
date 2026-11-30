@@ -1,8 +1,10 @@
 package ua.sumdu.bookcatalog.core.service;
 
 import ua.sumdu.bookcatalog.core.error.BusinessRuleViolationException;
+import ua.sumdu.bookcatalog.core.error.ForbiddenException;
 import ua.sumdu.bookcatalog.core.error.NotFoundException;
 import ua.sumdu.bookcatalog.core.error.ValidationException;
+import ua.sumdu.bookcatalog.core.model.Actor;
 import ua.sumdu.bookcatalog.core.model.Comment;
 import ua.sumdu.bookcatalog.core.model.CommentWithBook;
 import ua.sumdu.bookcatalog.core.model.User;
@@ -100,11 +102,17 @@ public class CommentService {
 
     // ---------- Update ----------
 
-    /** Змінює текст відгуку; дозволено лише протягом того самого вікна, що й видалення. */
+    /**
+     * Змінює текст відгуку; дозволено лише протягом того самого вікна, що й видалення.
+     * Лаб 9: редагувати можна лише власний відгук (адміністратор чужі тексти не переписує).
+     */
     @Transactional
-    public Comment editText(long commentId, String text) {
+    public Comment editText(long commentId, String text, Actor actor) {
         String t = validText(text);
         Comment comment = get(commentId);
+        if (!isOwner(comment, actor)) {
+            throw new ForbiddenException("Only the author can edit comment " + commentId);
+        }
         requireWindow(comment, "edited");
         comments.updateText(commentId, t);
         return new Comment(comment.id(), comment.bookId(), comment.userId(), comment.author(), t, comment.createdAt());
@@ -112,25 +120,43 @@ public class CommentService {
 
     // ---------- Delete ----------
 
-    /** Видаляє відгук і повертає його (для журналу). */
+    /**
+     * Видаляє відгук і повертає його (для журналу).
+     * Лаб 9: автор — протягом вікна видалення (інакше 409); ADMIN — будь-коли (модерація);
+     * інші користувачі — ForbiddenException (403).
+     */
     @Transactional
-    public Comment delete(long commentId) {
+    public Comment delete(long commentId, Actor actor) {
         Comment comment = get(commentId);
-        requireWindow(comment, "deleted");
+        if (!actor.admin()) {
+            if (!isOwner(comment, actor)) {
+                throw new ForbiddenException("Only the author or an administrator can delete comment " + commentId);
+            }
+            requireWindow(comment, "deleted");
+        }
         comments.delete(commentId);
         return comment;
     }
 
     /** Видалення через вкладений маршрут /books/{bookId}/comments/{commentId}: відгук має належати книзі. */
     @Transactional
-    public Comment delete(long bookId, long commentId) {
+    public Comment delete(long bookId, long commentId, Actor actor) {
         ValidationException.requirePositiveId(bookId, "Book id");
         requireBook(bookId);
         Comment comment = get(commentId);
         if (comment.bookId() != bookId) {
             throw new NotFoundException("Comment " + commentId + " not found for book " + bookId);
         }
-        return delete(commentId);
+        return delete(commentId, actor);
+    }
+
+    /** Лаб 9: чи показувати користувачу кнопку «Видалити» (ті самі правила, що й у delete). */
+    public boolean canDelete(Comment comment, Actor actor) {
+        return actor != null && (actor.admin() || (isOwner(comment, actor) && canDelete(comment)));
+    }
+
+    private static boolean isOwner(Comment comment, Actor actor) {
+        return actor != null && comment.author().equals(actor.username());
     }
 
     /** Чи діє ще вікно видалення: now < createdAt + 24h. */

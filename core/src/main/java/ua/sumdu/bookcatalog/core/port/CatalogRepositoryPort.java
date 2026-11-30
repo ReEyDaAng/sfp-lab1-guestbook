@@ -22,4 +22,7 @@ public interface CatalogRepositoryPort {
 
     /** Лаб 8: видаляє книгу разом із її відгуками. @return true, якщо книга існувала */
     boolean delete(long id);
+
+    /** Лаб 9: змінює дані книги. @return true, якщо книга існувала */
+    boolean update(long id, String title, String author, int year);
 }

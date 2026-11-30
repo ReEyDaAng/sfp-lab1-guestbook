@@ -1,18 +1,18 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
-<head th:replace="~{fragments/header :: head(#{form.title})}">
+<head th:replace="~{fragments/header :: head(${editId == null} ? #{form.title} : #{form.editTitle})}">
     <title>Нова книга</title>
 </head>
 <body>
 <header th:replace="~{fragments/header :: header}"></header>
 
 <main>
-    <h1 th:text="#{form.title}">Нова книга</h1>
+    <h1 th:text="${editId == null} ? #{form.title} : #{form.editTitle}">Нова книга</h1>
     <p class="muted" th:text="#{form.subtitle}">Заповніть дані книги.</p>
 
     <!--/* Form binding: th:object задає об'єкт форми з моделі, th:field="*{поле}" —
            генерує id, name і value та після помилки показує введене значення */-->
-    <form class="card form" th:action="@{/books/add}" th:object="${book}" method="post" novalidate>
+    <form class="card form" th:action="@{${formAction}}" th:object="${book}" method="post" novalidate>
 
         <div class="alert error" th:if="${#fields.hasAnyErrors()}">
             <b th:text="#{form.errors}">Виправте помилки у формі</b>
@@ -34,8 +34,8 @@
         <p class="field-error" th:if="${#fields.hasErrors('year')}" th:errors="*{year}">Помилка року</p>
 
         <div class="actions">
-            <button type="submit" th:text="#{form.add}">Додати книгу</button>
-            <a class="button secondary" th:href="@{/books}" th:text="#{form.cancel}">Скасувати</a>
+            <button type="submit" th:text="${editId == null} ? #{form.add} : #{form.save}">Додати книгу</button>
+            <a class="button secondary" th:href="${editId == null} ? @{/books} : @{/books/{id}(id=${editId})}" th:text="#{form.cancel}">Скасувати</a>
         </div>
     </form>
 </main>

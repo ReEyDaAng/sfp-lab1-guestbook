@@ -1,6 +1,8 @@
 package ua.sumdu.bookcatalog.web;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.security.test.context.support.WithMockUser;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -16,9 +18,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** CRUD відгуків через /comments: контролер → CommentService (core) → JdbcCommentRepository (persistence). */
+/** CRUD відгуків через /api/comments: контролер → CommentService (core) → JpaCommentRepository (persistence). */
 @SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:comments-test;DB_CLOSE_DELAY=-1")
 @AutoConfigureMockMvc
+@WithMockUser(username = "Олена", roles = "USER")   // лаб 9: автор відгуку — автентифікований користувач
 class CommentsApiTest {
 
     @Autowired
@@ -27,10 +30,11 @@ class CommentsApiTest {
     @Test
     void fullCrudCycle() throws Exception {
         String location = mvc.perform(post("/api/comments").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"bookId\":3,\"author\":\"Олена\",\"text\":\"Перша версія\"}"))
+                        .content("{\"bookId\":3,\"text\":\"Перша версія\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(header().string("Location", matchesPattern("/api/comments/\\d+")))
                 .andExpect(jsonPath("$.bookId").value(3))
+                .andExpect(jsonPath("$.author").value("Олена"))
                 .andExpect(jsonPath("$.createdAt", matchesPattern("\\d{4}-\\d{2}-\\d{2}T.*Z"))) // ISO, не число
                 .andReturn().getResponse().getHeader("Location");
 
@@ -50,14 +54,17 @@ class CommentsApiTest {
     void businessRulesFromCore() throws Exception {
         mvc.perform(post("/api/comments").contentType(MediaType.APPLICATION_JSON).content("{\"author\":\"a\",\"text\":\"b\"}"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("Field 'bookId' is required"));
-        mvc.perform(post("/api/comments").contentType(MediaType.APPLICATION_JSON).content("{\"bookId\":1,\"author\":\" \",\"text\":\"b\"}"))
-                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("Field 'author' is required"));
+        mvc.perform(post("/api/comments").contentType(MediaType.APPLICATION_JSON).content("{\"bookId\":1,\"text\":\" \"}"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("Field 'text' is required"));
         mvc.perform(post("/api/comments").contentType(MediaType.APPLICATION_JSON).content("{\"bookId\":-1,\"author\":\"a\",\"text\":\"b\"}"))
                 .andExpect(status().isBadRequest());
         mvc.perform(post("/api/comments").contentType(MediaType.APPLICATION_JSON).content("{\"bookId\":999,\"author\":\"a\",\"text\":\"b\"}"))
                 .andExpect(status().isNotFound());
+        mvc.perform(put("/api/comments/1").contentType(MediaType.APPLICATION_JSON).content("{\"text\":\"x\"}")
+                        .with(user("Бібліотекар").roles("USER")))
+                .andExpect(status().isConflict()); // власний seed-відгук, старший за 24 години
         mvc.perform(put("/api/comments/1").contentType(MediaType.APPLICATION_JSON).content("{\"text\":\"x\"}"))
-                .andExpect(status().isConflict()); // seed-відгук старший за 24 години
+                .andExpect(status().isForbidden()); // лаб 9: чужий відгук
         mvc.perform(get("/api/comments")).andExpect(status().isBadRequest()); // немає bookId
     }
 }

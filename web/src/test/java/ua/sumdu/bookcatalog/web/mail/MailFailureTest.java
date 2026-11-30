@@ -1,6 +1,8 @@
 package ua.sumdu.bookcatalog.web.mail;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.security.test.context.support.WithMockUser;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -25,6 +27,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "catalog.mail.from=bookapp@localhost"
 })
 @AutoConfigureMockMvc
+@WithMockUser(username = "admin", roles = "ADMIN")   // лаб 9: додавати книги може лише ADMIN
 class MailFailureTest {
 
     @Autowired
@@ -32,7 +35,7 @@ class MailFailureTest {
 
     @Test
     void bookIsSavedEvenIfMailFails() throws Exception {
-        String url = mvc.perform(post("/books/add").param("title", "Без листа").param("author", "Автор").param("year", "2001"))
+        String url = mvc.perform(post("/books/add").with(csrf()).param("title", "Без листа").param("author", "Автор").param("year", "2001"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(flash().attribute("flash", hasToString(containsString("mailFailed"))))
                 .andReturn().getResponse().getRedirectedUrl();

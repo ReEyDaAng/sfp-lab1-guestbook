@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<!--/* Лаб 9: форма логіну. Поля username/password і POST на /login — те, що очікує
+       UsernamePasswordAuthenticationFilter; th:action автоматично додає приховане поле _csrf. */-->
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head th:replace="~{fragments/header :: head(#{login.title})}">
+    <title>Вхід</title>
+</head>
+<body>
+<header th:replace="~{fragments/header :: header}"></header>
+
+<main class="narrow">
+    <h1 th:text="#{login.title}">Вхід</h1>
+
+    <div class="alert error" th:if="${param.error}" th:text="#{login.error}">Невірне ім'я користувача або пароль.</div>
+    <div class="alert error" th:if="${param.disabled}" th:text="#{login.disabled}">Обліковий запис не активовано.</div>
+    <div class="alert ok" th:if="${param.logout}" th:text="#{login.logout}">Ви вийшли з системи.</div>
+    <div class="alert ok" th:if="${param.registered}"
+         th:text="${param.mail == null} ? #{login.registered} : (${param.mail[0] == 'sent'} ? #{login.registered.mailSent} : #{login.registered.mailFailed})">
+        Реєстрацію завершено.</div>
+    <div class="alert ok" th:if="${param.confirmed}" th:text="#{login.confirmed}">E-mail підтверджено.</div>
+    <div class="alert error" th:if="${param.confirmError}" th:text="#{login.confirmError}">Посилання недійсне.</div>
+
+    <form class="card form" th:action="@{/login}" method="post">
+        <label for="username" th:text="#{login.username}">Ім'я користувача</label>
+        <input type="text" id="username" name="username" autocomplete="username" autofocus required>
+
+        <label for="password" th:text="#{login.password}">Пароль</label>
+        <input type="password" id="password" name="password" autocomplete="current-password" required>
+
+        <div class="actions">
+            <button type="submit" th:text="#{login.submit}">Увійти</button>
+            <a th:href="@{/register}" th:text="#{login.toRegister}">Зареєструватися</a>
+        </div>
+    </form>
+</main>
+
+<footer th:replace="~{fragments/header :: footer}"></footer>
+</body>
+</html>

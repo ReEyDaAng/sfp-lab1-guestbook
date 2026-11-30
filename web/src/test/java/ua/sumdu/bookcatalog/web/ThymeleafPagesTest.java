@@ -1,6 +1,9 @@
 package ua.sumdu.bookcatalog.web;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.security.test.context.support.WithMockUser;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -26,6 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /** Серверний рендеринг Thymeleaf: контролер → Model → шаблон; форми; умовні елементи; i18n. */
 @SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:pages-test;DB_CLOSE_DELAY=-1")
 @AutoConfigureMockMvc
+@WithMockUser(username = "admin", roles = "ADMIN")   // лаб 9: сторінки — лише для автентифікованих
 class ThymeleafPagesTest {
 
     private static final Locale UK = Locale.forLanguageTag("uk");
@@ -74,7 +78,7 @@ class ThymeleafPagesTest {
 
     @Test
     void validFormRedirectsToNewBookWithFlash() throws Exception {
-        String url = mvc.perform(post("/books/add").locale(UK)
+        String url = mvc.perform(post("/books/add").with(csrf()).locale(UK)
                         .param("title", "Енеїда").param("author", "Іван Котляревський").param("year", "1798"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrlPattern("/books/*"))
@@ -85,7 +89,7 @@ class ThymeleafPagesTest {
 
     @Test
     void invalidFormIsShownAgainWithLocalizedErrors() throws Exception {
-        mvc.perform(post("/books/add").locale(UK).param("title", " ").param("author", "Автор").param("year", "abc"))
+        mvc.perform(post("/books/add").with(csrf()).locale(UK).param("title", " ").param("author", "Автор").param("year", "abc"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("book-form"))
                 .andExpect(model().attributeHasFieldErrors("book", "title", "year"))
@@ -93,36 +97,37 @@ class ThymeleafPagesTest {
                         containsString("Вкажіть назву книги"),
                         containsString("Рік має бути цілим числом"),
                         containsString("value=\"Автор\""))));          // введене значення збережено
-        mvc.perform(post("/books/add").locale(Locale.ENGLISH).param("title", "").param("author", "A").param("year", "1"))
+        mvc.perform(post("/books/add").with(csrf()).locale(Locale.ENGLISH).param("title", "").param("author", "A").param("year", "1"))
                 .andExpect(content().string(containsString("Please enter the title")));
     }
 
     @Test
     void futureYearRejectedByCoreRule() throws Exception {
-        mvc.perform(post("/books/add").locale(UK).param("title", "T").param("author", "A").param("year", "3000"))
+        mvc.perform(post("/books/add").with(csrf()).locale(UK).param("title", "T").param("author", "A").param("year", "3000"))
                 .andExpect(view().name("book-form"))
                 .andExpect(content().string(containsString("Каталог відхилив дані")));
     }
 
     @Test
     void bookPageAndErrorPage() throws Exception {
-        mvc.perform(get("/books/1").locale(UK))
+        mvc.perform(get("/books/1").locale(UK).with(user("reader").roles("USER")))
                 .andExpect(view().name("book"))
                 .andExpect(content().string(allOf(containsString("Кобзар"), containsString("видалення вже недоступне"))));
         mvc.perform(get("/books/999").locale(UK))
                 .andExpect(status().isNotFound())
-                .andExpect(view().name("error"))
+                .andExpect(view().name("error/404"))
                 .andExpect(content().string(containsString("Сторінку не знайдено")));
     }
 
     @Test
     void commentFormOnBookPage() throws Exception {
-        mvc.perform(post("/books/2/comments").locale(UK).param("author", "Олена").param("text", "Чудово"))
+        mvc.perform(post("/books/2/comments").with(csrf()).with(user("Олена").roles("USER")).locale(UK).param("text", "Чудово"))
                 .andExpect(redirectedUrl("/books/2"));
-        mvc.perform(post("/books/2/comments").locale(UK).param("author", "").param("text", ""))
+        mvc.perform(post("/books/2/comments").with(csrf()).with(user("Олена").roles("USER")).locale(UK).param("text", ""))
                 .andExpect(view().name("book"))
-                .andExpect(content().string(containsString("Вкажіть своє ім&#39;я"))); // Thymeleaf екранує апостроф
-        mvc.perform(post("/books/1/comments/1/delete").locale(UK))
+                .andExpect(content().string(containsString("Напишіть текст відгуку")));
+        // власний відгук, старший за 24 години → бізнес-правило (flash), а не 403
+        mvc.perform(post("/books/1/comments/1/delete").with(csrf()).with(user("Бібліотекар").roles("USER")).locale(UK))
                 .andExpect(flash().attribute("flash", org.hamcrest.Matchers.hasToString(matchesPattern(".*commentDeleteDenied.*"))));
     }
 
@@ -146,7 +151,7 @@ class ThymeleafPagesTest {
     void commentAuthorLinksToUserPageAndNewAuthorBecomesUser() throws Exception {
         mvc.perform(get("/books/1").locale(UK))
                 .andExpect(content().string(containsString("href=\"/users/1/comments\"")));
-        mvc.perform(post("/books/3/comments").locale(UK).param("author", "Новий читач").param("text", "Атмосферна повість"))
+        mvc.perform(post("/books/3/comments").with(csrf()).with(user("Новий читач").roles("USER")).locale(UK).param("text", "Атмосферна повість"))
                 .andExpect(status().is3xxRedirection());
         mvc.perform(get("/books/3").locale(UK))
                 .andExpect(content().string(matchesPattern("(?s).*href=\"/users/\\d+/comments\"[^>]*>Новий читач<.*")));
@@ -156,6 +161,6 @@ class ThymeleafPagesTest {
     void unknownUserGives404Page() throws Exception {
         mvc.perform(get("/users/999/comments").locale(UK))
                 .andExpect(status().isNotFound())
-                .andExpect(view().name("error"));
+                .andExpect(view().name("error/404"));
     }
 }

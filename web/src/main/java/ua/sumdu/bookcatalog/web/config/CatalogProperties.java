@@ -13,8 +13,13 @@ import java.time.Duration;
 public record CatalogProperties(
         @DefaultValue("Каталог книг") String title,
         @DefaultValue("10") int defaultPageSize,
-        @DefaultValue Comments comments) {
+        @DefaultValue Comments comments,
+        @DefaultValue Security security) {
 
     public record Comments(@DefaultValue("24h") Duration deleteWindow) {
+    }
+
+    /** Лаб 9: catalog.security.require-email-confirmation — чи активувати акаунт лише після переходу за посиланням з листа. */
+    public record Security(@DefaultValue("true") boolean requireEmailConfirmation) {
     }
 }

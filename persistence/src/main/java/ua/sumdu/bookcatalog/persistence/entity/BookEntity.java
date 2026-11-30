@@ -56,6 +56,13 @@ public class BookEntity {
         comment.setBook(this);
     }
 
+    /** Лаб 9: редагування книги — зміна полів керованої сутності, UPDATE виконає Hibernate. */
+    public void update(String title, String author, int year) {
+        this.title = title;
+        this.author = author;
+        this.year = year;
+    }
+
     public Long getId() {
         return id;
     }

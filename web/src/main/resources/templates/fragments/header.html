@@ -1,13 +1,14 @@
 <!DOCTYPE html>
-<!--/* Спільні фрагменти сторінок. Підключаються через th:replace="~{fragments/header :: імʼя}". */-->
-<html xmlns:th="http://www.thymeleaf.org">
+<!--/* Спільні фрагменти сторінок. Підключаються через th:replace="~{fragments/header :: імʼя}".
+       Лаб 9: діалект sec:* (thymeleaf-extras-springsecurity6) показує елементи залежно від ролі. */-->
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
 <!--/* <head> із параметром: заголовок вкладки браузера */-->
 <head th:fragment="head(title)">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="|${title} · #{app.title}|">Каталог книг</title>
-    <link rel="stylesheet" th:href="@{/style.css}">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
 <body>
 
@@ -16,15 +17,28 @@
     <div class="topbar-inner">
         <a class="brand" th:href="@{/books}" th:text="#{app.title}">Каталог книг</a>
         <nav>
-            <a th:href="@{/books}" th:text="#{nav.books}"
+            <a sec:authorize="isAuthenticated()" th:href="@{/books}" th:text="#{nav.books}"
                th:classappend="${activePage == 'books'} ? 'active'">Книги</a>
-            <a th:href="@{/books/add}" th:text="#{nav.add}"
+            <!--/* кнопка адміністратора: для USER і гостей не рендериться взагалі */-->
+            <a sec:authorize="hasRole('ADMIN')" th:href="@{/books/add}" th:text="#{nav.add}"
                th:classappend="${activePage == 'add'} ? 'active'">Додати книгу</a>
         </nav>
         <span class="lang" th:title="#{lang.hint}">
             <span class="lang-code" th:text="${#strings.toUpperCase(#locale.language)}">UK</span>
-            <span th:text="#{lang.current}">Українська</span>
         </span>
+        <div class="userbox" sec:authorize="isAuthenticated()">
+            <!--/* ім'я поточного користувача = principal.name */-->
+            <span class="user-name" sec:authentication="name">admin</span>
+            <span class="badge" th:classappend="${#authorization.expression('hasRole(''ADMIN'')')} ? 'admin'"
+                  th:text="${#authorization.expression('hasRole(''ADMIN'')')} ? #{user.role.ADMIN} : #{user.role.USER}">Адміністратор</span>
+            <form th:action="@{/logout}" method="post" class="inline">
+                <button type="submit" class="link" th:text="#{nav.logout}">Вийти</button>
+            </form>
+        </div>
+        <div class="userbox" sec:authorize="isAnonymous()">
+            <a th:href="@{/login}" th:text="#{nav.login}">Увійти</a>
+            <a th:href="@{/register}" th:text="#{nav.register}">Реєстрація</a>
+        </div>
     </div>
 </header>
 
@@ -33,7 +47,7 @@
      th:text="#{__${flash.key}__(${flash.arg})}">Повідомлення</div>
 
 <footer th:fragment="footer" class="footer">
-    <span th:text="#{footer.text}">Лабораторна робота № 6</span>
+    <span th:text="#{footer.text}">Лабораторна робота № 9</span>
 </footer>
 
 </body>

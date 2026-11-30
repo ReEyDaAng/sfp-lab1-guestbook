@@ -3,6 +3,7 @@ package ua.sumdu.bookcatalog.persistence;
 import ua.sumdu.bookcatalog.core.model.Book;
 import ua.sumdu.bookcatalog.core.model.Comment;
 import ua.sumdu.bookcatalog.core.model.User;
+import ua.sumdu.bookcatalog.core.model.UserAccount;
 import ua.sumdu.bookcatalog.persistence.entity.BookEntity;
 import ua.sumdu.bookcatalog.persistence.entity.CommentEntity;
 import ua.sumdu.bookcatalog.persistence.entity.UserEntity;
@@ -22,6 +23,11 @@ final class Mappers {
 
     static User toUser(UserEntity e) {
         return new User(e.getId(), e.getUsername(), e.getRole());
+    }
+
+    /** Лаб 9: хеш пароля виходить з persistence лише в цьому записі — для перевірки під час входу. */
+    static UserAccount toAccount(UserEntity e) {
+        return new UserAccount(e.getId(), e.getUsername(), e.getEmail(), e.getPassword(), e.getRole(), e.isEnabled());
     }
 
     /** getBook().getId() не ініціалізує LAZY-проксі книги: id відомий із зовнішнього ключа. */

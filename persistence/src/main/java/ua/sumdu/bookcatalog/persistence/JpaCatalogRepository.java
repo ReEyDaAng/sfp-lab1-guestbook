@@ -57,6 +57,16 @@ public class JpaCatalogRepository implements CatalogRepositoryPort {
         }).orElse(false);
     }
 
+    /** Лаб 9: редагування — dirty checking, без явного UPDATE. */
+    @Override
+    @Transactional
+    public boolean update(long id, String title, String author, int year) {
+        return books.findById(id).map(book -> {
+            book.update(title, author, year);
+            return true;
+        }).orElse(false);
+    }
+
     /** Поле сортування з білого списку enum → властивість сутності; id — стабільний другий ключ. */
     private static Sort sort(PageRequest request) {
         String property = switch (request.sortField()) {

@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.core.Authentication;
 import ua.sumdu.bookcatalog.core.error.ValidationException;
 import ua.sumdu.bookcatalog.core.model.Comment;
 import ua.sumdu.bookcatalog.core.service.CommentService;
@@ -20,6 +21,7 @@ import ua.sumdu.bookcatalog.web.ApiModels;
 import ua.sumdu.bookcatalog.web.ApiModels.CommentTextRequest;
 import ua.sumdu.bookcatalog.web.ApiModels.CommentView;
 import ua.sumdu.bookcatalog.web.ApiModels.NewCommentRequest;
+import ua.sumdu.bookcatalog.web.security.Actors;
 
 import java.net.URI;
 import java.time.Duration;
@@ -50,9 +52,9 @@ public class CommentsApiController {
     }
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<CommentView> create(@RequestBody NewCommentRequest body) {
+    public ResponseEntity<CommentView> create(@RequestBody NewCommentRequest body, Authentication auth) {
         if (body.bookId() == null) throw new ValidationException("Field 'bookId' is required");
-        Comment c = comments.add(body.bookId(), body.author(), body.text());
+        Comment c = comments.add(body.bookId(), auth.getName(), body.text());
         log.info("Comment created: id={}, bookId={}, author='{}', length={}",
                 c.id(), c.bookId(), c.author(), c.text().length());
         return ResponseEntity.created(URI.create("/api/comments/" + c.id())).body(ApiModels.view(c, comments));
@@ -69,15 +71,15 @@ public class CommentsApiController {
     }
 
     @PutMapping(value = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
-    public CommentView update(@PathVariable long id, @RequestBody CommentTextRequest body) {
-        Comment c = comments.editText(id, body.text());
+    public CommentView update(@PathVariable long id, @RequestBody CommentTextRequest body, Authentication auth) {
+        Comment c = comments.editText(id, body.text(), Actors.of(auth));
         log.info("Comment updated: id={}, bookId={}, length={}", c.id(), c.bookId(), c.text().length());
         return ApiModels.view(c, comments);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable long id) {
-        Comment c = comments.delete(id);
+    public ResponseEntity<Void> delete(@PathVariable long id, Authentication auth) {
+        Comment c = comments.delete(id, Actors.of(auth));
         log.info("Comment deleted: id={}, bookId={}, author='{}', ageMinutes={}",
                 c.id(), c.bookId(), c.author(), Duration.between(c.createdAt(), Instant.now()).toMinutes());
         return ResponseEntity.noContent().build();

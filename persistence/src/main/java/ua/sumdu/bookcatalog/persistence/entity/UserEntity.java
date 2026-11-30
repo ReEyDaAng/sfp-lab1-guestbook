@@ -33,6 +33,18 @@ public class UserEntity {
     @Column(nullable = false, length = 20)
     private String role;
 
+    // ---------- Лаб 9 (V3__security.sql) ----------
+
+    @Column(unique = true, length = 254)
+    private String email;
+
+    /** false — реєстрацію не підтверджено; Spring Security не пустить такого користувача (DisabledException). */
+    @Column(nullable = false)
+    private boolean enabled = true;
+
+    @Column(name = "confirmation_code", unique = true, length = 64)
+    private String confirmationCode;
+
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     @OrderBy("createdAt DESC, id DESC")
     private List<CommentEntity> comments = new ArrayList<>();
@@ -43,6 +55,21 @@ public class UserEntity {
     public UserEntity(String username, String role) {
         this.username = username;
         this.role = role;
+    }
+
+    /** Лаб 9: зареєстрований користувач; password — уже хеш (хешує core через порт PasswordHasher). */
+    public UserEntity(String username, String email, String passwordHash, String role, boolean enabled, String confirmationCode) {
+        this(username, role);
+        this.email = email;
+        this.password = passwordHash;
+        this.enabled = enabled;
+        this.confirmationCode = confirmationCode;
+    }
+
+    /** Підтвердження e-mail: обліковий запис активується, одноразовий код видаляється (dirty checking → UPDATE). */
+    public void confirm() {
+        this.enabled = true;
+        this.confirmationCode = null;
     }
 
     public void addComment(CommentEntity comment) {
@@ -68,5 +95,17 @@ public class UserEntity {
 
     public List<CommentEntity> getComments() {
         return comments;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public boolean isEnabled() {
+        return enabled;
+    }
+
+    public String getConfirmationCode() {
+        return confirmationCode;
     }
 }

@@ -4,6 +4,7 @@ import ua.sumdu.bookcatalog.core.model.Book;
 import ua.sumdu.bookcatalog.core.model.Comment;
 import ua.sumdu.bookcatalog.core.model.CommentWithBook;
 import ua.sumdu.bookcatalog.core.model.User;
+import ua.sumdu.bookcatalog.core.model.UserAccount;
 import ua.sumdu.bookcatalog.core.page.Page;
 import ua.sumdu.bookcatalog.core.page.PageRequest;
 import ua.sumdu.bookcatalog.core.port.CatalogRepositoryPort;
@@ -24,6 +25,8 @@ class InMemoryRepositories {
     final Map<Long, Book> books = new LinkedHashMap<>();
     final Map<Long, Comment> comments = new LinkedHashMap<>();
     final Map<Long, User> users = new LinkedHashMap<>();
+    final Map<String, UserAccount> accounts = new LinkedHashMap<>();
+    final Map<String, String> codes = new LinkedHashMap<>();
     private long nextCommentId = 1;
     private long nextUserId = 1;
 
@@ -43,6 +46,38 @@ class InMemoryRepositories {
             User u = new User(nextUserId++, username, role);
             users.put(u.id(), u);
             return u;
+        }
+
+        @Override
+        public Optional<UserAccount> findAccountByUsername(String username) {
+            return Optional.ofNullable(accounts.get(username));
+        }
+
+        @Override
+        public boolean existsByUsername(String username) {
+            return findByUsername(username).isPresent();
+        }
+
+        @Override
+        public boolean existsByEmail(String email) {
+            return accounts.values().stream().anyMatch(a -> email.equals(a.email()));
+        }
+
+        @Override
+        public User register(String username, String email, String passwordHash, String role, boolean enabled, String code) {
+            User u = add(username, role);
+            accounts.put(username, new UserAccount(u.id(), username, email, passwordHash, role, enabled));
+            if (code != null) codes.put(code, username);
+            return u;
+        }
+
+        @Override
+        public Optional<User> confirm(String code) {
+            String username = codes.remove(code);
+            if (username == null) return Optional.empty();
+            UserAccount a = accounts.get(username);
+            accounts.put(username, new UserAccount(a.id(), a.username(), a.email(), a.passwordHash(), a.role(), true));
+            return findByUsername(username);
         }
     };
 
@@ -70,6 +105,11 @@ class InMemoryRepositories {
         public boolean delete(long id) {
             comments.values().removeIf(c -> c.bookId() == id);
             return books.remove(id) != null;
+        }
+
+        @Override
+        public boolean update(long id, String title, String author, int year) {
+            return books.replace(id, new Book(id, title, author, year)) != null;
         }
     };
 

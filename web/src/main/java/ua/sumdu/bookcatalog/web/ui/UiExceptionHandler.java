@@ -30,7 +30,13 @@ public class UiExceptionHandler {
     private static ModelAndView page(HttpServletRequest req, int status, String message, Exception e) {
         String target = req.getMethod() + " " + req.getRequestURI();
         ApiError error = ApiErrors.report(target, req.getRequestURI(), status, message, e);
-        ModelAndView mav = new ModelAndView("error");
+        // Лаб 9: окремі сторінки 403 і 404, решта кодів — загальна error.html
+        String view = switch (status) {
+            case 403 -> "error/403";
+            case 404 -> "error/404";
+            default -> "error";
+        };
+        ModelAndView mav = new ModelAndView(view);
         mav.setStatus(HttpStatus.valueOf(status));
         mav.addObject("status", error.status());
         mav.addObject("error", error.error());

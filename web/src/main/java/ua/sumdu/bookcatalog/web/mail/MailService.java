@@ -78,4 +78,40 @@ public class MailService {
             return Result.FAILED;
         }
     }
+
+    // ---------- Лаб 9: підтвердження реєстрації ----------
+
+    public static final String CONFIRM_SUBJECT = "Підтвердження реєстрації в каталозі книг";
+
+    public String baseUrl() {
+        return props.baseUrl();
+    }
+
+    /** Лист із посиланням /confirm?code=… на адресу, вказану під час реєстрації. */
+    public Result sendConfirmationEmail(String to, String username, String confirmUrl) {
+        if (!props.canSend()) {
+            log.warn("Confirmation e-mail not sent: sender is not configured (set MAIL_USERNAME, MAIL_PASSWORD)");
+            return Result.SKIPPED;
+        }
+        Map<String, Object> model = new HashMap<>();
+        model.put("username", username);
+        model.put("confirmUrl", confirmUrl);
+        model.put("logoUrl", props.logoUrl());
+        model.put("currentYear", Year.now(clock).getValue());
+        String html = templateProcessor.process("confirm.ftl", model);
+        try {
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, MimeMessageHelper.MULTIPART_MODE_MIXED_RELATED, "UTF-8");
+            helper.setTo(to);
+            helper.setFrom(props.from());
+            helper.setSubject(CONFIRM_SUBJECT);
+            helper.setText(html, true);
+            mailSender.send(message);
+            log.info("Confirmation e-mail sent: to={}, user='{}'", to, username);
+            return Result.SENT;
+        } catch (Exception e) {
+            log.error("Confirmation e-mail sending failed for '{}': {}", username, e.getMessage());
+            return Result.FAILED;
+        }
+    }
 }

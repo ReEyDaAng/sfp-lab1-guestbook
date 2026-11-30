@@ -60,6 +60,16 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-validation</artifactId>
         </dependency>
+        <!-- Лаб 9: Spring Security (фільтри автентифікації/авторизації, BCrypt, форма логіну)
+             і діалект sec:* для Thymeleaf (показ елементів за роллю, ім'я користувача) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.thymeleaf.extras</groupId>
+            <artifactId>thymeleaf-extras-springsecurity6</artifactId>
+        </dependency>
 
         <!-- Actuator: /actuator/health, /actuator/beans, /actuator/shutdown — лише конфігурацією в yaml -->
         <dependency>
@@ -71,6 +81,12 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- Лаб 9: with(user(...)), csrf(), @WithMockUser у MockMvc-тестах -->
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-test</artifactId>
             <scope>test</scope>
         </dependency>
         <!-- Лаб 7: SMTP-сервер у тестах (JUnit 5 extension) -->

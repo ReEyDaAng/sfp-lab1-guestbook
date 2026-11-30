@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.core.Authentication;
 import ua.sumdu.bookcatalog.core.model.Book;
 import ua.sumdu.bookcatalog.core.model.BookDetails;
 import ua.sumdu.bookcatalog.core.model.Comment;
@@ -24,6 +25,7 @@ import ua.sumdu.bookcatalog.web.ApiModels.BookPageView;
 import ua.sumdu.bookcatalog.web.ApiModels.CommentRequest;
 import ua.sumdu.bookcatalog.web.ApiModels.CommentView;
 import ua.sumdu.bookcatalog.web.config.CatalogProperties;
+import ua.sumdu.bookcatalog.web.security.Actors;
 
 import java.net.URI;
 import java.time.Duration;
@@ -79,8 +81,9 @@ public class BooksApiController {
 
     /** POST /books/{id}/comments, тіло JSON → 201 + Location. */
     @PostMapping(value = "/{id}/comments", consumes = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<CommentView> addComment(@PathVariable long id, @RequestBody CommentRequest body) {
-        Comment c = comments.add(id, body.author(), body.text());
+    public ResponseEntity<CommentView> addComment(@PathVariable long id, @RequestBody CommentRequest body,
+                                                  Authentication auth) {
+        Comment c = comments.add(id, auth.getName(), body.text());   // лаб 9: автор — з облікових даних
         log.info("Comment created: id={}, bookId={}, author='{}', length={}",
                 c.id(), c.bookId(), c.author(), c.text().length());
         return ResponseEntity.created(URI.create("/api/books/" + id + "/comments/" + c.id()))
@@ -89,8 +92,8 @@ public class BooksApiController {
 
     /** DELETE /books/{id}/comments/{commentId} → 204, або 409 після закінчення вікна видалення. */
     @DeleteMapping("/{id}/comments/{commentId}")
-    public ResponseEntity<Void> deleteComment(@PathVariable long id, @PathVariable long commentId) {
-        Comment c = comments.delete(id, commentId);
+    public ResponseEntity<Void> deleteComment(@PathVariable long id, @PathVariable long commentId, Authentication auth) {
+        Comment c = comments.delete(id, commentId, Actors.of(auth));
         log.info("Comment deleted: id={}, bookId={}, author='{}', ageMinutes={}",
                 c.id(), c.bookId(), c.author(), Duration.between(c.createdAt(), Instant.now()).toMinutes());
         return ResponseEntity.noContent().build();
