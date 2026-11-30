@@ -40,6 +40,18 @@ class CatalogServiceTest {
     }
 
     @Test
+    void deleteBookRemovesItsComments() {
+        Book b = service.addBook("Енеїда", "Іван Котляревський", 1798);
+        long userId = repos.userRepo.add("Читач", "USER").id();
+        repos.commentRepo.add(b.id(), userId, "Відгук", java.time.Instant.now());
+        service.deleteBook(b.id());
+        assertThrows(NotFoundException.class, () -> service.getBook(b.id()));
+        assertEquals(0, repos.comments.size());
+        assertThrows(NotFoundException.class, () -> service.deleteBook(b.id()));
+        assertThrows(ValidationException.class, () -> service.deleteBook(0));
+    }
+
+    @Test
     void getBookValidatesId() {
         assertThrows(ValidationException.class, () -> service.getBook(0));
         assertThrows(NotFoundException.class, () -> service.getBook(42));

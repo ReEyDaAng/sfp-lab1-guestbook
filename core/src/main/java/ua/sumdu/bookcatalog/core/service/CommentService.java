@@ -4,8 +4,13 @@ import ua.sumdu.bookcatalog.core.error.BusinessRuleViolationException;
 import ua.sumdu.bookcatalog.core.error.NotFoundException;
 import ua.sumdu.bookcatalog.core.error.ValidationException;
 import ua.sumdu.bookcatalog.core.model.Comment;
+import ua.sumdu.bookcatalog.core.model.CommentWithBook;
+import ua.sumdu.bookcatalog.core.model.User;
 import ua.sumdu.bookcatalog.core.port.CatalogRepositoryPort;
 import ua.sumdu.bookcatalog.core.port.CommentRepositoryPort;
+import ua.sumdu.bookcatalog.core.port.UserRepositoryPort;
+
+import jakarta.transaction.Transactional;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -17,6 +22,10 @@ import java.util.List;
  * Сценарії роботи з відгуками (CRUD) та їхні бізнес-правила:
  * обов'язкові поля й обмеження довжини, додатні ідентифікатори, відгук існує й належить книзі,
  * змінити чи видалити відгук можна лише протягом вікна після створення.
+ * <p>
+ * Лаб 8: операції, що змінюють дані, позначено {@code jakarta.transaction.Transactional} — стандартною
+ * анотацією Jakarta EE. Spring (бін створюється в DomainConfig) обгортає сервіс транзакційним проксі,
+ * тож кілька звернень до портів виконуються атомарно, а core не залежить ні від Spring, ні від JPA.
  */
 public class CommentService {
 
@@ -27,33 +36,42 @@ public class CommentService {
 
     private final CatalogRepositoryPort books;
     private final CommentRepositoryPort comments;
+    private final UserRepositoryPort users;
     private final Clock clock;
     private final Duration deleteWindow;
 
     /** Clock передається ззовні: у робочому коді — системний, у тестах — фіксований. */
-    public CommentService(CatalogRepositoryPort books, CommentRepositoryPort comments, Clock clock) {
-        this(books, comments, clock, DELETE_WINDOW);
+    public CommentService(CatalogRepositoryPort books, CommentRepositoryPort comments, UserRepositoryPort users, Clock clock) {
+        this(books, comments, users, clock, DELETE_WINDOW);
     }
 
     /** Вікно видалення можна задати зовні (лаб 4: з application.yaml через @Bean у web-шарі). */
-    public CommentService(CatalogRepositoryPort books, CommentRepositoryPort comments, Clock clock, Duration deleteWindow) {
+    public CommentService(CatalogRepositoryPort books, CommentRepositoryPort comments, UserRepositoryPort users,
+                          Clock clock, Duration deleteWindow) {
         if (deleteWindow == null || deleteWindow.isNegative() || deleteWindow.isZero()) {
             throw new IllegalArgumentException("deleteWindow must be positive");
         }
         this.books = books;
         this.comments = comments;
+        this.users = users;
         this.clock = clock;
         this.deleteWindow = deleteWindow;
     }
 
     // ---------- Create ----------
 
+    /**
+     * Лаб 8: автор відгуку — користувач. Якщо користувача з таким іменем ще немає, він створюється
+     * з роллю USER. Пошук/створення користувача і збереження відгуку — одна транзакція.
+     */
+    @Transactional
     public Comment add(long bookId, String author, String text) {
         ValidationException.requirePositiveId(bookId, "Book id");
         String a = validAuthor(author);
         String t = validText(text);
         requireBook(bookId);
-        return comments.add(bookId, a, t, now());
+        User user = users.findByUsername(a).orElseGet(() -> users.add(a, User.ROLE_USER));
+        return comments.add(bookId, user.id(), t, now());
     }
 
     // ---------- Read ----------
@@ -62,6 +80,15 @@ public class CommentService {
         ValidationException.requirePositiveId(commentId, "Comment id");
         return comments.findById(commentId)
                 .orElseThrow(() -> new NotFoundException("Comment " + commentId + " not found"));
+    }
+
+    /** Лаб 8: усі відгуки користувача разом із книгами (сторінка /users/{id}/comments). */
+    public List<CommentWithBook> getCommentsByUser(long userId) {
+        ValidationException.requirePositiveId(userId, "User id");
+        if (users.findById(userId).isEmpty()) {
+            throw new NotFoundException("User " + userId + " not found");
+        }
+        return comments.findByUserId(userId);
     }
 
     /** Відгуки книги, новіші зверху. */
@@ -74,17 +101,19 @@ public class CommentService {
     // ---------- Update ----------
 
     /** Змінює текст відгуку; дозволено лише протягом того самого вікна, що й видалення. */
+    @Transactional
     public Comment editText(long commentId, String text) {
         String t = validText(text);
         Comment comment = get(commentId);
         requireWindow(comment, "edited");
         comments.updateText(commentId, t);
-        return new Comment(comment.id(), comment.bookId(), comment.author(), t, comment.createdAt());
+        return new Comment(comment.id(), comment.bookId(), comment.userId(), comment.author(), t, comment.createdAt());
     }
 
     // ---------- Delete ----------
 
     /** Видаляє відгук і повертає його (для журналу). */
+    @Transactional
     public Comment delete(long commentId) {
         Comment comment = get(commentId);
         requireWindow(comment, "deleted");
@@ -93,6 +122,7 @@ public class CommentService {
     }
 
     /** Видалення через вкладений маршрут /books/{bookId}/comments/{commentId}: відгук має належати книзі. */
+    @Transactional
     public Comment delete(long bookId, long commentId) {
         ValidationException.requirePositiveId(bookId, "Book id");
         requireBook(bookId);

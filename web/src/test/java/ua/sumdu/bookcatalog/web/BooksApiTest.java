@@ -55,7 +55,8 @@ class BooksApiTest {
     @Test
     void notFoundMethodNotAllowedAndMediaType() throws Exception {
         mvc.perform(get("/api/authors")).andExpect(status().isNotFound());
-        mvc.perform(put("/api/books/1")).andExpect(status().isMethodNotAllowed()).andExpect(header().string("Allow", "GET"));
+        mvc.perform(put("/api/books/1")).andExpect(status().isMethodNotAllowed()).andExpect(header().string("Allow", org.hamcrest.Matchers.allOf(
+                org.hamcrest.Matchers.containsString("GET"), org.hamcrest.Matchers.containsString("DELETE"))));
         mvc.perform(post("/api/books/1/comments").contentType(MediaType.APPLICATION_FORM_URLENCODED).content("author=a"))
                 .andExpect(status().isUnsupportedMediaType());
         mvc.perform(post("/api/books/1/comments").contentType(MediaType.APPLICATION_JSON).content("{broken"))
@@ -73,5 +74,20 @@ class BooksApiTest {
         mvc.perform(delete(location)).andExpect(status().isNoContent());
         mvc.perform(delete(location)).andExpect(status().isNotFound());
         mvc.perform(delete("/api/books/1/comments/1")).andExpect(status().isConflict()); // seed-відгук 3-денної давності
+    }
+
+    /**
+     * Лаб 8: видалення книги → 204, її відгуки зникають разом із нею (CascadeType.ALL).
+     * @Transactional: запити MockMvc виконуються в транзакції тесту, яка відкочується, — інші тести бачать 18 книг.
+     */
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void deleteBookCascadesToComments() throws Exception {
+        mvc.perform(post("/api/books/16/comments").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"author\":\"Тестер\",\"text\":\"Буде видалено разом із книгою\"}"))
+                .andExpect(status().isCreated());
+        mvc.perform(delete("/api/books/16")).andExpect(status().isNoContent());
+        mvc.perform(get("/api/books/16").accept(MediaType.APPLICATION_JSON)).andExpect(status().isNotFound());
+        mvc.perform(delete("/api/books/16")).andExpect(status().isNotFound());
     }
 }

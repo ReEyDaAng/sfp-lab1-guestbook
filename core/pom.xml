@@ -14,6 +14,16 @@
     <packaging>jar</packaging>
     <name>Book Catalog :: core</name>
 
+    <!-- Лаб 8: єдина залежність core — стандартна анотація Jakarta EE @Transactional
+         (лише метадані, без реалізації). Її інтерпретує контейнер (Spring), сам core
+         від Spring і JPA не залежить. -->
+    <dependencies>
+        <dependency>
+            <groupId>jakarta.transaction</groupId>
+            <artifactId>jakarta.transaction-api</artifactId>
+        </dependency>
+    </dependencies>
+
     <!-- Доменний шар навмисно не має жодної runtime-залежності:
          ні Servlet API, ні JDBC-драйвера, ні логера. Лише JDK. -->
 </project>

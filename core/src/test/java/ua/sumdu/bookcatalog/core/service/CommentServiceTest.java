@@ -41,7 +41,7 @@ class CommentServiceTest {
         repos.books.put(1L, new Book(1, "Кобзар", "Тарас Шевченко", 1840));
         repos.books.put(2L, new Book(2, "Лісова пісня", "Леся Українка", 1911));
         clock = new MutableClock();
-        service = new CommentService(repos.catalog, repos.commentRepo, clock);
+        service = new CommentService(repos.catalog, repos.commentRepo, repos.userRepo, clock);
     }
 
     @Test
@@ -89,6 +89,21 @@ class CommentServiceTest {
     }
 
     @Test
+    void authorBecomesUserAndUserCommentsAreListed() {
+        Comment a = service.add(1, "Олена", "Перший");
+        Comment b = service.add(2, "Олена", "Другий");
+        service.add(2, "Андрій", "Інший автор");
+        assertEquals(a.userId(), b.userId(), "same username → same user");
+        assertEquals(2, repos.users.size());
+        var mine = service.getCommentsByUser(a.userId());
+        assertEquals(2, mine.size());
+        assertEquals(java.util.Set.of("Кобзар", "Лісова пісня"),
+                java.util.Set.of(mine.get(0).book().title(), mine.get(1).book().title()), "comment carries its book");
+        assertThrows(NotFoundException.class, () -> service.getCommentsByUser(99));
+        assertThrows(ValidationException.class, () -> service.getCommentsByUser(0));
+    }
+
+    @Test
     void idsMustBePositive() {
         assertThrows(ValidationException.class, () -> service.add(0, "Олена", "text"));
         assertThrows(ValidationException.class, () -> service.get(-1));
@@ -119,13 +134,13 @@ class CommentServiceTest {
 
     @Test
     void deleteWindowIsConfigurable() {
-        var shortWindow = new CommentService(repos.catalog, repos.commentRepo, clock, Duration.ofMinutes(30));
+        var shortWindow = new CommentService(repos.catalog, repos.commentRepo, repos.userRepo, clock, Duration.ofMinutes(30));
         Comment c = shortWindow.add(1, "Олена", "text");
         clock.now = T0.plus(Duration.ofMinutes(30));
         var e = assertThrows(BusinessRuleViolationException.class, () -> shortWindow.delete(1, c.id()));
         assertTrue(e.getMessage().contains("within 30 minutes"), e.getMessage());
         assertThrows(IllegalArgumentException.class,
-                () -> new CommentService(repos.catalog, repos.commentRepo, clock, Duration.ZERO));
+                () -> new CommentService(repos.catalog, repos.commentRepo, repos.userRepo, clock, Duration.ZERO));
     }
 
     @Test

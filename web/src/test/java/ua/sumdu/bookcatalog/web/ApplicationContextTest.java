@@ -6,6 +6,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
 import ua.sumdu.bookcatalog.core.port.CatalogRepositoryPort;
 import ua.sumdu.bookcatalog.core.port.CommentRepositoryPort;
+import ua.sumdu.bookcatalog.core.port.UserRepositoryPort;
 import ua.sumdu.bookcatalog.core.service.CatalogService;
 import ua.sumdu.bookcatalog.core.service.CommentService;
 import ua.sumdu.bookcatalog.web.api.BooksApiController;
@@ -43,11 +44,17 @@ class ApplicationContextTest {
     @Test
     void portsAreImplementedByPersistenceBeansFoundByComponentScan() {
         // web не імпортує persistence: перевіряємо за іменем класу
-        assertEquals("ua.sumdu.bookcatalog.persistence.JdbcCatalogRepository",
+        assertEquals("ua.sumdu.bookcatalog.persistence.JpaCatalogRepository",
                 org.springframework.util.ClassUtils.getUserClass(context.getBean(CatalogRepositoryPort.class)).getName());
-        assertEquals("ua.sumdu.bookcatalog.persistence.JdbcCommentRepository",
+        assertEquals("ua.sumdu.bookcatalog.persistence.JpaCommentRepository",
                 org.springframework.util.ClassUtils.getUserClass(context.getBean(CommentRepositoryPort.class)).getName());
-        assertNotNull(context.getBean("schemaInitializer"));
+        assertEquals("ua.sumdu.bookcatalog.persistence.JpaUserRepository",
+                org.springframework.util.ClassUtils.getUserClass(context.getBean(UserRepositoryPort.class)).getName());
+        // Лаб 8: автоконфігурація Flyway і JPA; Spring Data створив біни-реалізації інтерфейсів JpaRepository
+        assertNotNull(context.getBean("flyway"));
+        assertNotNull(context.getBean("entityManagerFactory"));
+        assertTrue(context.containsBean("bookRepository") && context.containsBean("userRepository")
+                && context.containsBean("commentRepository"));
     }
 
     @Test
@@ -72,6 +79,14 @@ class ApplicationContextTest {
         assertNotNull(context.getBean(BooksApiController.class));
         var names = context.getBean(BeanInventory.class).applicationBeans().stream().map(BeanInventory.BeanInfo::name).toList();
         assertTrue(names.containsAll(java.util.List.of("booksApiController", "booksPageController", "catalogService", "commentService", "clock",
-                "jdbcCatalogRepository", "jdbcCommentRepository", "schemaInitializer", "mailService", "emailTemplateProcessor")), names.toString());
+                "jpaCatalogRepository", "jpaCommentRepository", "jpaUserRepository", "userService", "usersPageController",
+                "mailService", "emailTemplateProcessor")), names.toString());
+    }
+
+    /** Лаб 8: @jakarta.transaction.Transactional у core → Spring обгортає сервіс транзакційним проксі. */
+    @Test
+    void transactionalCoreServiceIsProxied() {
+        assertTrue(org.springframework.aop.support.AopUtils.isAopProxy(commentService));
+        assertTrue(org.springframework.aop.support.AopUtils.isAopProxy(context.getBean(CatalogService.class)));
     }
 }

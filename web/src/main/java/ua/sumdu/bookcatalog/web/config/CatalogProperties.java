@@ -13,7 +13,6 @@ import java.time.Duration;
 public record CatalogProperties(
         @DefaultValue("Каталог книг") String title,
         @DefaultValue("10") int defaultPageSize,
-        @DefaultValue("true") boolean seedDemoData,
         @DefaultValue Comments comments) {
 
     public record Comments(@DefaultValue("24h") Duration deleteWindow) {

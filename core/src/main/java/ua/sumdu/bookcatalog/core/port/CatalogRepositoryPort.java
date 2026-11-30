@@ -19,4 +19,7 @@ public interface CatalogRepositoryPort {
 
     /** Лаб 6: зберігає нову книгу і повертає її з ідентифікатором, згенерованим сховищем. */
     Book add(String title, String author, int year);
+
+    /** Лаб 8: видаляє книгу разом із її відгуками. @return true, якщо книга існувала */
+    boolean delete(long id);
 }

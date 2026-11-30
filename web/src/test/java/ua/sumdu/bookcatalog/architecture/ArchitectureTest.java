@@ -11,6 +11,7 @@ import org.springframework.stereotype.Repository;
 import org.springframework.web.bind.annotation.RestController;
 import ua.sumdu.bookcatalog.core.port.CatalogRepositoryPort;
 import ua.sumdu.bookcatalog.core.port.CommentRepositoryPort;
+import ua.sumdu.bookcatalog.core.port.UserRepositoryPort;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.constructors;
@@ -39,8 +40,9 @@ class ArchitectureTest {
             noClasses().that().resideInAPackage(CORE)
                     .should().dependOnClassesThat().resideInAnyPackage(
                             "jakarta.servlet..", "javax.servlet..", "java.sql..", "javax.sql..", "org.h2..",
-                            "jakarta.mail..", "freemarker..")
-                    .because("the domain must not know how it is delivered (HTTP) or stored (JDBC)");
+                            "jakarta.mail..", "freemarker..", "jakarta.persistence..", "org.hibernate..", "org.flywaydb..")
+                    .because("the domain must not know how it is delivered (HTTP) or stored (JPA/JDBC); "
+                            + "only the standard jakarta.transaction.Transactional annotation is allowed");
 
     @ArchTest
     static final ArchRule controllers_reside_only_in_web =
@@ -57,6 +59,7 @@ class ArchitectureTest {
                     .or().areAnnotatedWith(Repository.class)
                     .or().implement(CatalogRepositoryPort.class)
                     .or().implement(CommentRepositoryPort.class)
+                    .or().implement(UserRepositoryPort.class)
                     .should().resideInAPackage(PERSISTENCE);
 
     /** Лаб 4: домен не знає про Spring — його класи стають бінами лише через @Bean у web-конфігурації. */
@@ -72,10 +75,25 @@ class ArchitectureTest {
             classes().that().areAnnotatedWith(Configuration.class)
                     .should().resideInAPackage(WEB);
 
+    /** Лаб 8: після переходу на JPA ручний JDBC не використовується в жодному модулі. */
     @ArchTest
-    static final ArchRule jdbc_is_used_only_in_persistence =
+    static final ArchRule no_jdbc_anywhere =
+            noClasses().should().dependOnClassesThat().resideInAnyPackage(
+                            "java.sql..", "javax.sql..", "org.h2..", "org.springframework.jdbc..")
+                    .because("data access goes through JPA repositories only");
+
+    /** Лаб 8: JPA, Hibernate і Spring Data — лише в persistence (сутності не виходять за межі модуля). */
+    @ArchTest
+    static final ArchRule jpa_is_used_only_in_persistence =
             noClasses().that().resideOutsideOfPackage(PERSISTENCE)
-                    .should().dependOnClassesThat().resideInAnyPackage("java.sql..", "javax.sql..", "org.h2..");
+                    .should().dependOnClassesThat().resideInAnyPackage(
+                            "jakarta.persistence..", "org.hibernate..", "org.springframework.data..");
+
+    /** Лаб 8: сутності — тільки в пакеті persistence.entity. */
+    @ArchTest
+    static final ArchRule entities_reside_in_persistence_entity =
+            classes().that().areAnnotatedWith(jakarta.persistence.Entity.class)
+                    .should().resideInAPackage("ua.sumdu.bookcatalog.persistence.entity");
 
     @ArchTest
     static final ArchRule layers_are_respected =

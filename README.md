@@ -1,9 +1,35 @@
-# Каталог книг: Spring MVC + Thymeleaf + e-mail на FreeMarker (Spring Boot) (Maven multi-module core / persistence / web + JDBC/H2)
+# Каталог книг: Spring Boot + Spring Data JPA (Hibernate) + Flyway (Maven multi-module core / persistence / web, H2)
 
 Дисципліна «Сучасні фреймворки програмування».
-Гілки: `lab2` — Servlet API, `lab3-javalin` — Javalin, `lab4-spring` — Spring Core & Boot, `lab5-mvc` — Spring MVC, `lab6-thymeleaf` — Thymeleaf, **`lab7-freemarker` — FreeMarker + e-mail** (ця гілка).
+Гілки: `lab2` — Servlet API, `lab3-javalin` — Javalin, `lab4-spring` — Spring Core & Boot, `lab5-mvc` — Spring MVC, `lab6-thymeleaf` — Thymeleaf, `lab7-freemarker` — FreeMarker + e-mail, **`lab8-jpa` — JPA, Hibernate, Flyway** (ця гілка).
 Каталог книг із відгуками, пошуком, пагінацією та видаленням відгуку за бізнес-правилом.
 Архітектурні правила перевіряються ArchUnit-тестами.
+
+## Лабораторна № 8: JPA, Hibernate, Flyway
+
+Ручний JDBC (`JdbcCatalogRepository`, `JdbcCommentRepository`, `SchemaInitializer`) замінено на ORM.
+
+| Що | Де |
+|---|---|
+| Сутності `BookEntity`, `UserEntity`, `CommentEntity` | `persistence/.../persistence/entity` |
+| Зв'язки | `BookEntity 1 ── * CommentEntity * ── 1 UserEntity`: `@OneToMany(mappedBy, cascade = ALL, orphanRemoval, LAZY)` ↔ `@ManyToOne(LAZY)` |
+| Spring Data | `BookRepository`, `UserRepository`, `CommentRepository extends JpaRepository` (`findByUserId` з `JOIN FETCH`) |
+| Адаптери портів core | `JpaCatalogRepository`, `JpaCommentRepository`, `JpaUserRepository` (`@Repository`, `@Transactional`) |
+| Міграції Flyway | `db/migration/V1__init.sql` (books, users, comments, FK, індекси), `db/seed/V2__seed_data.sql` (демо-дані) |
+| Сторінка відгуків користувача | `GET /users/{id}/comments` → `UsersPageController` → `templates/user-comments.html` |
+| Видалення книги з каскадом | `DELETE /api/books/{id}` → `CatalogService.deleteBook` → відгуки видаляються разом із книгою |
+
+- `core` лишається без Spring і JPA: транзакції позначено стандартною анотацією `@jakarta.transaction.Transactional`,
+  Spring застосовує її до бінів `CatalogService` і `CommentService` (транзакційний проксі).
+- Автор відгуку — користувач: якщо імені ще немає в `users`, `CommentService.add` створює користувача з роллю `USER`.
+- `spring.jpa.hibernate.ddl-auto=validate`: схему створює лише Flyway, Hibernate перевіряє її відповідність сутностям.
+- `spring.jpa.open-in-view=false`, `show-sql=true` + `format_sql` — SQL Hibernate видно в консолі.
+- H2 Console: `http://localhost:8081/h2-console`, JDBC URL `jdbc:h2:file:./data/catalog-jpa;AUTO_SERVER=TRUE`, користувач `sa`, пароль порожній.
+
+```powershell
+mvn clean install
+java -jar web\target\bookcatalog.jar     # БД створюється в .\data\catalog-jpa.mv.db
+```
 
 ## Лабораторна № 7: FreeMarker і e-mail
 
@@ -78,7 +104,7 @@ mvn test                          # 55 тестів (core 18, persistence 5, web
   (HTML-сторінка книги, замість BooksServlet), `CommentsController` (CRUD відгуків, замість CommentsServlet).
 - `core`: перевірка ідентифікаторів (`ValidationException.requirePositiveId`) і CRUD відгуків у `CommentService`
   (`add`, `get`, `listForBook`, `editText`, `delete`); редагувати й видаляти можна лише протягом `catalog.comments.delete-window`.
-- `persistence`: `JdbcCommentRepository.updateText` (SQL `UPDATE`).
+- `persistence`: `JpaCommentRepository.updateText` (зміна поля керованої сутності → `UPDATE` під час commit).
 - `GET /api/mvc` — реєстрація `DispatcherServlet`, режим `@EnableWebMvc`, таблиця маршрутів.
 
 | Метод | Шлях | Відповідь |
@@ -112,10 +138,10 @@ mvn test                               # 34 тести: core 12, persistence 4, 
 | `@Repository` (JDBC-адаптери), `@Component` + `@PostConstruct/@PreDestroy` | `persistence/...` |
 | Конфігурація | `web/src/main/resources/application.yaml` |
 
-- **DI через конструктор** — контролери, репозиторії, `SchemaInitializer`, `@Bean`-методи; **через поле** — `AboutController` (`@Autowired`, `@Value`).
+- **DI через конструктор** — контролери, репозиторії, `@Bean`-методи; **через поле** — `AboutController` (`@Autowired`, `@Value`).
 - `core` не залежить від Spring (ArchUnit): доменні сервіси стають бінами через `@Bean` у `DomainConfig`.
 - `web` не імпортує `persistence`: `@Repository`-біни знаходить сканування компонентів, модуль підключено зі scope `runtime`.
-- Автоконфігурація: Tomcat, Spring MVC, Jackson, DataSource (HikariCP) з `spring.datasource.*`, Actuator.
+- Автоконфігурація: Tomcat, Spring MVC, Jackson, DataSource (HikariCP) з `spring.datasource.*`, JPA/Hibernate, Flyway, Actuator.
 - `GET /api/about` — параметри застосунку і власні біни з їхніми залежностями; `GET /actuator/health`, `POST /actuator/shutdown`.
 
 ## Модулі та напрямки залежностей
@@ -123,28 +149,28 @@ mvn test                               # 34 тести: core 12, persistence 4, 
 ```
             ┌──────────────┐
             │     core     │  моделі, Page/PageRequest, порти, сервіси, бізнес-правила
-            └──────▲───▲───┘  (лише JDK: без Servlet API, без JDBC)
+            └──────▲───▲───┘  (JDK + jakarta.transaction-api: без Servlet API, JDBC, JPA)
        compile     │   │     compile
    ┌───────────────┘   └───────────────┐
 ┌──┴───────────┐                ┌──────┴───────┐
 │ persistence  │   runtime      │     web      │  Spring Boot: контролери, конфігурація, UI
-│ JDBC → H2    │◄ ─ ─ ─ ─ ─ ─ ─ ┤  (jar)       │
+│ JPA → H2     │◄ ─ ─ ─ ─ ─ ─ ─ ┤  (jar)       │
 └──────────────┘(component scan)└──────────────┘
 ```
 
-- `core` (jar): `Book`, `Comment`, `BookDetails`, `Page`, `PageRequest`, `SortField`, порти `CatalogRepositoryPort`, `CommentRepositoryPort`, сервіси `CatalogService`, `CommentService`, доменні винятки.
-- `persistence` (jar): `@Repository JdbcCatalogRepository`, `@Repository JdbcCommentRepository`, `@Component SchemaInitializer`; `DataSource` надає автоконфігурація.
+- `core` (jar): `Book`, `Comment`, `User`, `CommentWithBook`, `BookDetails`, `Page`, `PageRequest`, `SortField`, порти `CatalogRepositoryPort`, `CommentRepositoryPort`, `UserRepositoryPort`, сервіси `CatalogService`, `CommentService`, `UserService`, доменні винятки.
+- `persistence` (jar): JPA-сутності, інтерфейси Spring Data, `@Repository`-адаптери `Jpa*Repository`, міграції Flyway; `EntityManagerFactory`, `DataSource` і Flyway налаштовує автоконфігурація.
 - `web` (jar, Spring Boot): `BookCatalogApplication`, `config/` (`DomainConfig`, `CatalogProperties`), `api/` (контролери, обробник помилок), `support/`, статичні сторінки в `resources/static`.
 
 `web` залежить від `persistence` лише зі scope `runtime`: модуль потрапляє у виконуваний JAR, але під час компіляції класи `persistence` для `web` недоступні.
 
 ## Версії
 
-JDK 24.0.2 (компіляція з `--release 21`), Maven 3.9.9, Spring Boot 3.4.1 (Spring Framework 6.2, Tomcat 10.1), H2 2.3.232, HikariCP, Jackson 2.18, Logback 1.5, JUnit 5.11, ArchUnit 1.3.0.
+JDK 24.0.2 (компіляція з `--release 21`), Maven 3.9.9, Spring Boot 3.4.1 (Spring Framework 6.2, Tomcat 10.1), Spring Data JPA 3.4.1, Hibernate ORM 6.6.4, Flyway 10.20.1, H2 2.3.232, HikariCP, Jackson 2.18, Logback 1.5, JUnit 5.11, ArchUnit 1.3.0.
 
 ## Збірка, тести, запуск
 
-Див. команди вище. База: `spring.datasource.url` у `application.yaml` (`jdbc:h2:file:./data/catalog;AUTO_SERVER=TRUE`,
+Див. команди вище. База: `spring.datasource.url` у `application.yaml` (`jdbc:h2:file:./data/catalog-jpa;AUTO_SERVER=TRUE`,
 відносно робочого каталогу: для `spring-boot:run` це `web/`). Будь-який параметр можна перевизначити `--ключ=значення` або змінною середовища.
 
 ## HTTP API
@@ -175,11 +201,12 @@ JDK 24.0.2 (компіляція з `--release 21`), Maven 3.9.9, Spring Boot 3.
 ## Архітектурні правила (ArchUnit, `web/src/test/.../ArchitectureTest.java`)
 
 1. `web` не залежить від `persistence`.
-2. `core` не залежить від Servlet API, `java.sql`, `javax.sql`, H2.
+2. `core` не залежить від Servlet API, `java.sql`, `javax.sql`, H2, JPA, Hibernate, Flyway.
 3. Контролери (`HttpServlet`, `*Controller`, `@Controller`, `@RestController`) — лише у `web`.
 4. Репозиторії/DAO (`*Repository`, `*Dao`, `@Repository`, реалізації портів) — лише у `persistence`.
-5. JDBC використовується лише в `persistence`.
+5. JDBC (`java.sql`, `javax.sql`, `org.h2`, `spring-jdbc`) не використовується в жодному модулі (лаб 8).
 6. Шари: `web` і `persistence` ніхто не використовує, `core` — лише `web` і `persistence`.
 7. Усі конструктори класів `core` (крім enum) публічні.
 8. `core` не залежить від Spring (`org.springframework..`).
 9. Класи `@Configuration` — лише у `web`.
+10. JPA, Hibernate і Spring Data — лише в `persistence`; `@Entity` — лише в пакеті `persistence.entity`.

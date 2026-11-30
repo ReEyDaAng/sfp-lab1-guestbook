@@ -1,6 +1,7 @@
 package ua.sumdu.bookcatalog.core.port;
 
 import ua.sumdu.bookcatalog.core.model.Comment;
+import ua.sumdu.bookcatalog.core.model.CommentWithBook;
 
 import java.time.Instant;
 import java.util.List;
@@ -14,8 +15,11 @@ public interface CommentRepositoryPort {
 
     Optional<Comment> findById(long id);
 
-    /** Зберігає відгук і повертає його з ідентифікатором, згенерованим сховищем. */
-    Comment add(long bookId, String author, String text, Instant createdAt);
+    /** Лаб 8: відгуки користувача разом із книгами, новіші зверху. */
+    List<CommentWithBook> findByUserId(long userId);
+
+    /** Зберігає відгук користувача до книги і повертає його з ідентифікатором, згенерованим сховищем. */
+    Comment add(long bookId, long userId, String text, Instant createdAt);
 
     /** Замінює текст відгуку. @return true, якщо запис існував */
     boolean updateText(long id, String text);

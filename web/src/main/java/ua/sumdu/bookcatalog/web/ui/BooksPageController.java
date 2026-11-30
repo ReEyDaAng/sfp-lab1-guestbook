@@ -59,7 +59,7 @@ public class BooksPageController {
     }
 
     /** Рядок списку відгуків для шаблону: час у локальній зоні, ознака «ще можна видалити». */
-    public record CommentRow(long id, String author, String text, LocalDateTime createdAt, boolean deletable) {
+    public record CommentRow(long id, long userId, String author, String text, LocalDateTime createdAt, boolean deletable) {
     }
 
     // ---------- список книг ----------
@@ -153,7 +153,7 @@ public class BooksPageController {
     private void fillBookPage(long id, Model model) {
         BookDetails details = catalog.getBook(id);
         List<CommentRow> rows = details.comments().stream()
-                .map(c -> new CommentRow(c.id(), c.author(), c.text(),
+                .map(c -> new CommentRow(c.id(), c.userId(), c.author(), c.text(),
                         LocalDateTime.ofInstant(c.createdAt(), ZONE), comments.canDelete(c)))
                 .toList();
         model.addAttribute("book", details.book());

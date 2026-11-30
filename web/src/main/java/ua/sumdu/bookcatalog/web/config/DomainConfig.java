@@ -6,8 +6,10 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import ua.sumdu.bookcatalog.core.port.CatalogRepositoryPort;
 import ua.sumdu.bookcatalog.core.port.CommentRepositoryPort;
+import ua.sumdu.bookcatalog.core.port.UserRepositoryPort;
 import ua.sumdu.bookcatalog.core.service.CatalogService;
 import ua.sumdu.bookcatalog.core.service.CommentService;
+import ua.sumdu.bookcatalog.core.service.UserService;
 
 import java.time.Clock;
 
@@ -36,8 +38,14 @@ public class DomainConfig {
 
     @Bean
     public CommentService commentService(CatalogRepositoryPort books, CommentRepositoryPort comments,
-                                         Clock clock, CatalogProperties props) {
+                                         UserRepositoryPort users, Clock clock, CatalogProperties props) {
         log.info("CommentService: delete window = {} (catalog.comments.delete-window)", props.comments().deleteWindow());
-        return new CommentService(books, comments, clock, props.comments().deleteWindow());
+        return new CommentService(books, comments, users, clock, props.comments().deleteWindow());
+    }
+
+    /** Лаб 8: сервіс користувачів (порт UserRepositoryPort реалізує JpaUserRepository). */
+    @Bean
+    public UserService userService(UserRepositoryPort users) {
+        return new UserService(users);
     }
 }

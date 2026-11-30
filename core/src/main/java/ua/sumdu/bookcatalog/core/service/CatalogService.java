@@ -9,6 +9,8 @@ import ua.sumdu.bookcatalog.core.page.PageRequest;
 import ua.sumdu.bookcatalog.core.port.CatalogRepositoryPort;
 import ua.sumdu.bookcatalog.core.port.CommentRepositoryPort;
 
+import jakarta.transaction.Transactional;
+
 import java.time.Year;
 
 /** Сценарії роботи з каталогом: пошук зі сторінками та сторінка книги. */
@@ -39,6 +41,7 @@ public class CatalogService {
      * Лаб 6: додавання книги. Правила домену: назва й автор обов'язкові (не довші за 200 символів),
      * рік видання — від 1 до поточного.
      */
+    @Transactional
     public Book addBook(String title, String author, int year) {
         String t = title == null ? "" : title.strip();
         String a = author == null ? "" : author.strip();
@@ -51,6 +54,15 @@ public class CatalogService {
             throw new ValidationException("Field 'year' must be between " + YEAR_MIN + " and " + maxYear);
         }
         return books.add(t, a, year);
+    }
+
+    /** Лаб 8: видалення книги; відгуки видаляються каскадно (CascadeType.ALL у persistence). */
+    @Transactional
+    public void deleteBook(long id) {
+        ValidationException.requirePositiveId(id, "Book id");
+        if (!books.delete(id)) {
+            throw new NotFoundException("Book " + id + " not found");
+        }
     }
 
     public BookDetails getBook(long id) {

@@ -125,4 +125,37 @@ class ThymeleafPagesTest {
         mvc.perform(post("/books/1/comments/1/delete").locale(UK))
                 .andExpect(flash().attribute("flash", org.hamcrest.Matchers.hasToString(matchesPattern(".*commentDeleteDenied.*"))));
     }
+
+    // ---------- Лаб 8: сторінка відгуків користувача ----------
+
+    @Test
+    void userCommentsPageListsCommentsWithBooks() throws Exception {
+        // id=3 — «Андрій» з V2__seed_data.sql: два відгуки, новіші зверху
+        mvc.perform(get("/users/3/comments").locale(UK))
+                .andExpect(status().isOk())
+                .andExpect(view().name("user-comments"))
+                .andExpect(model().attribute("username", "Андрій"))
+                .andExpect(model().attribute("comments", hasSize(2)))
+                .andExpect(content().string(allOf(
+                        containsString("Відгуки користувача Андрій"),
+                        matchesPattern("(?s).*Clean Code.*Refactoring.*"),     // новіший відгук — першим
+                        containsString("href=\"/books/12\""))));
+    }
+
+    @Test
+    void commentAuthorLinksToUserPageAndNewAuthorBecomesUser() throws Exception {
+        mvc.perform(get("/books/1").locale(UK))
+                .andExpect(content().string(containsString("href=\"/users/1/comments\"")));
+        mvc.perform(post("/books/3/comments").locale(UK).param("author", "Новий читач").param("text", "Атмосферна повість"))
+                .andExpect(status().is3xxRedirection());
+        mvc.perform(get("/books/3").locale(UK))
+                .andExpect(content().string(matchesPattern("(?s).*href=\"/users/\\d+/comments\"[^>]*>Новий читач<.*")));
+    }
+
+    @Test
+    void unknownUserGives404Page() throws Exception {
+        mvc.perform(get("/users/999/comments").locale(UK))
+                .andExpect(status().isNotFound())
+                .andExpect(view().name("error"));
+    }
 }

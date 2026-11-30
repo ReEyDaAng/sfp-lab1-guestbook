@@ -25,7 +25,8 @@
 
     <div class="card comment" th:each="c : ${comments}">
         <div class="muted">
-            <b th:text="${c.author}">Автор</b> · #<span th:text="${c.id}">1</span> ·
+            <a class="author" th:href="@{/users/{uid}/comments(uid=${c.userId})}" th:title="#{user.comments.link}"
+               th:text="${c.author}">Автор</a> · #<span th:text="${c.id}">1</span> ·
             <span th:text="${#temporals.format(c.createdAt, 'dd.MM.yyyy HH:mm')}">01.01.2026 10:00</span>
         </div>
         <div class="text" th:text="${c.text}">Текст відгуку</div>

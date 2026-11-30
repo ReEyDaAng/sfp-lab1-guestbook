@@ -2,10 +2,13 @@ package ua.sumdu.bookcatalog.core.service;
 
 import ua.sumdu.bookcatalog.core.model.Book;
 import ua.sumdu.bookcatalog.core.model.Comment;
+import ua.sumdu.bookcatalog.core.model.CommentWithBook;
+import ua.sumdu.bookcatalog.core.model.User;
 import ua.sumdu.bookcatalog.core.page.Page;
 import ua.sumdu.bookcatalog.core.page.PageRequest;
 import ua.sumdu.bookcatalog.core.port.CatalogRepositoryPort;
 import ua.sumdu.bookcatalog.core.port.CommentRepositoryPort;
+import ua.sumdu.bookcatalog.core.port.UserRepositoryPort;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -20,7 +23,28 @@ class InMemoryRepositories {
 
     final Map<Long, Book> books = new LinkedHashMap<>();
     final Map<Long, Comment> comments = new LinkedHashMap<>();
+    final Map<Long, User> users = new LinkedHashMap<>();
     private long nextCommentId = 1;
+    private long nextUserId = 1;
+
+    final UserRepositoryPort userRepo = new UserRepositoryPort() {
+        @Override
+        public Optional<User> findById(long id) {
+            return Optional.ofNullable(users.get(id));
+        }
+
+        @Override
+        public Optional<User> findByUsername(String username) {
+            return users.values().stream().filter(u -> u.username().equals(username)).findFirst();
+        }
+
+        @Override
+        public User add(String username, String role) {
+            User u = new User(nextUserId++, username, role);
+            users.put(u.id(), u);
+            return u;
+        }
+    };
 
     final CatalogRepositoryPort catalog = new CatalogRepositoryPort() {
         @Override
@@ -41,6 +65,12 @@ class InMemoryRepositories {
             books.put(id, b);
             return b;
         }
+
+        @Override
+        public boolean delete(long id) {
+            comments.values().removeIf(c -> c.bookId() == id);
+            return books.remove(id) != null;
+        }
     };
 
     final CommentRepositoryPort commentRepo = new CommentRepositoryPort() {
@@ -56,8 +86,15 @@ class InMemoryRepositories {
         }
 
         @Override
-        public Comment add(long bookId, String author, String text, Instant createdAt) {
-            Comment c = new Comment(nextCommentId++, bookId, author, text, createdAt);
+        public List<CommentWithBook> findByUserId(long userId) {
+            return comments.values().stream().filter(c -> c.userId() == userId)
+                    .sorted(Comparator.comparing(Comment::createdAt).reversed())
+                    .map(c -> new CommentWithBook(c, books.get(c.bookId()))).toList();
+        }
+
+        @Override
+        public Comment add(long bookId, long userId, String text, Instant createdAt) {
+            Comment c = new Comment(nextCommentId++, bookId, userId, users.get(userId).username(), text, createdAt);
             comments.put(c.id(), c);
             return c;
         }
@@ -66,7 +103,7 @@ class InMemoryRepositories {
         public boolean updateText(long id, String text) {
             Comment c = comments.get(id);
             if (c == null) return false;
-            comments.put(id, new Comment(c.id(), c.bookId(), c.author(), text, c.createdAt()));
+            comments.put(id, new Comment(c.id(), c.bookId(), c.userId(), c.author(), text, c.createdAt()));
             return true;
         }
 

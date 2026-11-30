@@ -69,6 +69,14 @@ public class BooksApiController {
         return ResponseEntity.ok().header("Vary", "Accept").body(new BookPageView(details.book(), views));
     }
 
+    /** Лаб 8: DELETE /api/books/{id} → 204; відгуки книги видаляються каскадно (CascadeType.ALL). */
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteBook(@PathVariable long id) {
+        catalog.deleteBook(id);
+        log.info("Book deleted: id={} (comments removed by cascade)", id);
+        return ResponseEntity.noContent().build();
+    }
+
     /** POST /books/{id}/comments, тіло JSON → 201 + Location. */
     @PostMapping(value = "/{id}/comments", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<CommentView> addComment(@PathVariable long id, @RequestBody CommentRequest body) {

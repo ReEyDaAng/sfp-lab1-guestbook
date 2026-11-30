@@ -26,7 +26,7 @@ public final class ApiModels {
     }
 
     /** Відгук у відповіді API: дані домену + чи можна його ще видалити. */
-    public record CommentView(long id, long bookId, String author, String text, Instant createdAt,
+    public record CommentView(long id, long bookId, long userId, String author, String text, Instant createdAt,
                               Instant deletableUntil, boolean deletable) {
     }
 
@@ -35,7 +35,7 @@ public final class ApiModels {
     }
 
     public static CommentView view(Comment c, CommentService comments) {
-        return new CommentView(c.id(), c.bookId(), c.author(), c.text(), c.createdAt(),
+        return new CommentView(c.id(), c.bookId(), c.userId(), c.author(), c.text(), c.createdAt(),
                 comments.deletableUntil(c), comments.canDelete(c));
     }
 }

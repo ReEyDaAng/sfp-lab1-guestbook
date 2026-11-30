@@ -5,9 +5,24 @@ spring:
   application:
     name: book-catalog
   datasource:                       # → автоконфігурація DataSource (пул HikariCP)
-    url: jdbc:h2:file:./data/catalog;AUTO_SERVER=TRUE
+    url: jdbc:h2:file:./data/catalog-jpa;AUTO_SERVER=TRUE   # Лаб 8: нова БД, схему веде Flyway
     username: sa
     password: ""
+  jpa:                              # Лаб 8: JPA / Hibernate
+    open-in-view: false             # сесія Hibernate закривається разом із транзакцією, а не після рендерингу сторінки
+    show-sql: true                  # SQL, згенерований Hibernate, — у консоль
+    hibernate:
+      ddl-auto: validate            # схему створює Flyway; Hibernate лише перевіряє відповідність сутностям
+    properties:
+      hibernate:
+        format_sql: true
+  flyway:                           # Лаб 8: міграції виконуються під час старту, до створення EntityManagerFactory
+    enabled: true
+    locations: classpath:db/migration,classpath:db/seed
+  h2:
+    console:                        # Лаб 8: веб-консоль БД → http://localhost:8081/h2-console
+      enabled: true
+      path: /h2-console
   messages:                         # Лаб 6: i18n — messages.properties (uk), messages_en.properties
     basename: messages
     encoding: UTF-8
@@ -62,7 +77,6 @@ catalog:
     logo-url: https://raw.githubusercontent.com/ReEyDaAng/sfp-lab1-guestbook/lab7-freemarker/web/src/main/resources/static/img/logo.png
   title: Каталог книг СумДУ
   default-page-size: 10             # розмір сторінки GET /books, якщо size не передано
-  seed-demo-data: true              # заповнити порожню БД книгами (SchemaInitializer)
   comments:
     delete-window: 24h              # бізнес-правило видалення відгуку → CommentService
 
@@ -74,3 +88,4 @@ logging:
     ua.sumdu.bookcatalog: INFO
     org.springframework.web: WARN
     org.springframework.web.servlet.DispatcherServlet: INFO   # рядки ініціалізації DispatcherServlet
+    org.flywaydb: INFO                                        # Лаб 8: застосовані міграції

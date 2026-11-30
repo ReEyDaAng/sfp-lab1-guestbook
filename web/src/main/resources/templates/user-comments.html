@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head th:replace="~{fragments/header :: head(#{user.comments.tab(${username})})}">
+    <title>Відгуки користувача</title>
+</head>
+<body>
+<header th:replace="~{fragments/header :: header}"></header>
+
+<main>
+    <p><a th:href="@{/books}" th:text="#{book.back}">← До списку книг</a></p>
+
+    <section class="card">
+        <h1 th:text="#{user.comments.title(${username})}">Відгуки користувача Олена</h1>
+        <p class="muted">
+            <span class="badge" th:classappend="${role == 'ADMIN'} ? 'admin'"
+                  th:text="#{__${'user.role.' + role}__}">Читач</span>
+            · <span th:text="#{user.comments.count(${#lists.size(comments)})}">Відгуків: 3</span>
+        </p>
+    </section>
+
+    <p class="card empty" th:if="${#lists.isEmpty(comments)}" th:text="#{user.comments.empty}">
+        Користувач ще не залишив жодного відгуку.</p>
+
+    <div class="card comment" th:each="c : ${comments}">
+        <div class="muted">
+            <a th:href="@{/books/{id}(id=${c.bookId})}" th:text="${c.bookTitle}">Кобзар</a>
+            <span th:text="|(${c.bookAuthor})|">(Тарас Шевченко)</span> ·
+            #<span th:text="${c.id}">1</span> ·
+            <span th:text="${#temporals.format(c.createdAt, 'dd.MM.yyyy HH:mm')}">01.01.2026 10:00</span>
+        </div>
+        <div class="text" th:text="${c.text}">Текст відгуку</div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/header :: footer}"></footer>
+</body>
+</html>

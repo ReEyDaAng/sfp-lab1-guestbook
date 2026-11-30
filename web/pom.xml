@@ -60,12 +60,6 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-validation</artifactId>
         </dependency>
-        <!-- автоконфігурація DataSource (пул HikariCP) з параметрів spring.datasource.* -->
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-jdbc</artifactId>
-            <scope>runtime</scope>
-        </dependency>
 
         <!-- Actuator: /actuator/health, /actuator/beans, /actuator/shutdown — лише конфігурацією в yaml -->
         <dependency>
