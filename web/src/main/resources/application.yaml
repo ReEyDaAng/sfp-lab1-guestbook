@@ -18,7 +18,7 @@ spring:
         format_sql: true
   flyway:                           # Лаб 8: міграції виконуються під час старту, до створення EntityManagerFactory
     enabled: true
-    locations: classpath:db/migration,classpath:db/seed
+    locations: classpath:db/migration,classpath:db/seed/{vendor}   # {vendor} → h2 | postgresql
   h2:
     console:                        # Лаб 8: веб-консоль БД → http://localhost:8081/h2-console
       enabled: true
@@ -80,6 +80,10 @@ catalog:
   comments:
     delete-window: 24h              # бізнес-правило видалення відгуку → CommentService
     banned-words: [казино, спам, реклама]   # лаб 10: відгук із цими словами відхиляється (400)
+  admin:                            # Комплексна лаба: адміністратор зі змінних середовища (AdminAccountInitializer)
+    username: ${APP_ADMIN_USERNAME:admin}
+    email: ${APP_ADMIN_EMAIL:admin@bookcatalog.local}
+    password: ${APP_ADMIN_PASSWORD:}  # порожній → не створюється (локально є демо-акаунти V4)
   security:                         # Лаб 9
     require-email-confirmation: true  # новий акаунт активується за посиланням /confirm?code=… з листа
 

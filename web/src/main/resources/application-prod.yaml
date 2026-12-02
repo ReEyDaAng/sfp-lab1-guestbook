@@ -1,0 +1,68 @@
+# Комплексна лаба: продакшн-профіль (Docker / Render). Вмикається SPRING_PROFILES_ACTIVE=prod (Dockerfile).
+# Значення поверх application.yaml; усі секрети й адреси — лише зі змінних середовища, без значень у репозиторії.
+
+spring:
+  datasource:
+    # Render: Internal Database URL (postgresql://user:pass@host/db) можна вставити як є —
+    # DatabaseUrlEnvironmentPostProcessor перетворить його на jdbc:postgresql://… і візьме логін і пароль.
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/bookcatalog}
+    username: ${SPRING_DATASOURCE_USERNAME:bookcatalog}
+    password: ${SPRING_DATASOURCE_PASSWORD:}
+    hikari:
+      maximum-pool-size: 5          # безкоштовний план: мало пам'яті й з'єднань
+  jpa:
+    show-sql: false                 # без SQL у журналі продакшну
+    hibernate:
+      ddl-auto: validate            # схему веде лише Flyway; Hibernate перевіряє відповідність сутностям
+    properties:
+      hibernate:
+        format_sql: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration,classpath:db/seed/{vendor}   # postgresql → db/seed/postgresql
+  h2:
+    console:
+      enabled: false                # консоль H2 у продакшні вимкнено
+
+server:
+  port: ${PORT:8080}                # Render передає порт у змінній PORT
+  forward-headers-strategy: native  # HTTPS завершує проксі Render: X-Forwarded-Proto/Host → правильні редіректи
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info        # без beans/mappings/shutdown
+  endpoint:
+    shutdown:
+      access: none
+    health:
+      show-details: when-authorized # деталі (БД, диск) — лише ADMIN
+      roles: ADMIN
+  health:
+    mail:
+      enabled: false                # SMTP необов'язковий: без нього health не має ставати DOWN
+  info:
+    env:
+      enabled: true
+    java:
+      enabled: true
+
+info:
+  app:
+    name: Book Catalog
+    description: Комплексна лабораторна робота СФП — Spring Boot на Render
+    profile: prod
+
+catalog:
+  mail:
+    base-url: ${APP_BASE_URL:http://localhost:8080}
+    to: ${APP_MAIL_ADMIN:${MAIL_USERNAME:}}
+  security:
+    # без SMTP підтвердження e-mail неможливе; з Gmail App Password можна ввімкнути (true)
+    require-email-confirmation: ${APP_EMAIL_CONFIRMATION:false}
+
+logging:
+  level:
+    org.hibernate.SQL: WARN
+    org.springframework.web.servlet.DispatcherServlet: WARN

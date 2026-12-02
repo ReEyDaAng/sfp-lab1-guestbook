@@ -1,0 +1,3 @@
+# Комплексна лаба: Render-URL postgresql://... → JDBC
+org.springframework.boot.env.EnvironmentPostProcessor=\
+ua.sumdu.bookcatalog.web.config.DatabaseUrlEnvironmentPostProcessor

@@ -1,0 +1,8 @@
+**/target
+data
+**/data
+.git
+.github
+.idea
+*.iml
+*.log

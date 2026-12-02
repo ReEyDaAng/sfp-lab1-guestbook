@@ -1,5 +1,6 @@
--- Лаб 8: демонстраційні дані (окрема локація db/seed — її можна вимкнути
--- в продакшені, лишивши тільки classpath:db/migration).
+-- Лаб 8: демонстраційні дані для H2 (локальна розробка, тести).
+-- Комплексна лаба: локація db/seed/{vendor} — Spring Boot підставляє h2 або postgresql
+-- (DATEADD — функція H2; для PostgreSQL — окремий файл db/seed/postgresql/V2__seed_data.sql).
 
 INSERT INTO books (title, author, published_year) VALUES
     ('Кобзар', 'Тарас Шевченко', 1840),

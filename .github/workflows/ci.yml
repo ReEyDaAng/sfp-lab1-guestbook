@@ -1,0 +1,71 @@
+# Комплексна лаба: CI — тести всіх модулів, JAR веб-модуля як артефакт,
+# і smoke-тест продакшн-профілю на справжній PostgreSQL (сервіс-контейнер GitHub Actions).
+name: CI
+
+on:
+  push:
+    branches: [deploy, "lab*"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: mvn test (core, persistence, web)
+        run: mvn -B test
+      - name: Package web JAR
+        run: mvn -B -pl web -am package -DskipTests
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bookcatalog-jar
+          path: web/target/bookcatalog.jar
+
+  postgres-smoke:
+    needs: build
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: bookcatalog
+          POSTGRES_USER: bookcatalog
+          POSTGRES_PASSWORD: bookcatalog
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U bookcatalog" --health-interval 3s --health-retries 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: bookcatalog-jar
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Start app (prod profile, PostgreSQL)
+        env:
+          SPRING_PROFILES_ACTIVE: prod
+          SPRING_DATASOURCE_URL: postgresql://bookcatalog:bookcatalog@localhost:5432/bookcatalog
+          APP_ADMIN_PASSWORD: Ci_Admin_Pass_1
+        run: nohup java -jar bookcatalog.jar > app.log 2>&1 &
+      - name: Health-check /actuator/health
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fs http://localhost:8080/actuator/health | grep -q '"UP"'; then echo "UP after ${i}s"; break; fi
+            sleep 1
+          done
+          curl -fs http://localhost:8080/actuator/health
+          echo
+          curl -fs -u admin:Ci_Admin_Pass_1 http://localhost:8080/actuator/health
+          echo
+          curl -fs -u admin:Ci_Admin_Pass_1 "http://localhost:8080/api/books?size=1"
+      - name: App log
+        if: always()
+        run: grep -E "Flyway|DbMigrate|Started|ERROR|Administrator" app.log || true

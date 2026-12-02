@@ -1,0 +1,24 @@
+# Комплексна лаба: перевірка задеплоєного сервісу на Render.
+# Адреса — змінна репозиторію RENDER_URL (Settings → Secrets and variables → Actions → Variables).
+name: Render health-check
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 6 * * *"   # щодня о 06:00 UTC
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    if: vars.RENDER_URL != ''
+    steps:
+      - name: GET /actuator/health
+        run: |
+          # безкоштовний сервіс Render «засинає» — перший запит може тривати до хвилини
+          for i in $(seq 1 12); do
+            if curl -fs --max-time 20 "${{ vars.RENDER_URL }}/actuator/health" | tee health.json | grep -q '"UP"'; then
+              echo; echo "Service is UP"; exit 0
+            fi
+            sleep 10
+          done
+          echo "Service is not healthy"; cat health.json || true; exit 1

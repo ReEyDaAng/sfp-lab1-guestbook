@@ -1,9 +1,38 @@
 # Каталог книг: Spring Boot + Spring Security + Spring Data JPA + Flyway + AOP (Maven multi-module core / persistence / web, H2)
 
 Дисципліна «Сучасні фреймворки програмування».
-Гілки: `lab2` — Servlet API, `lab3-javalin` — Javalin, `lab4-spring` — Spring Core & Boot, `lab5-mvc` — Spring MVC, `lab6-thymeleaf` — Thymeleaf, `lab7-freemarker` — FreeMarker + e-mail, `lab8-jpa` — JPA, Hibernate, Flyway, `lab9-security` — Spring Security, **`lab10-aop` — винятки, AOP, тестування** (ця гілка).
+Гілки: `lab2` — Servlet API, `lab3-javalin` — Javalin, `lab4-spring` — Spring Core & Boot, `lab5-mvc` — Spring MVC, `lab6-thymeleaf` — Thymeleaf, `lab7-freemarker` — FreeMarker + e-mail, `lab8-jpa` — JPA, Hibernate, Flyway, `lab9-security` — Spring Security, `lab10-aop` — винятки, AOP, тестування, **`deploy` — розгортання на Render (Docker + PostgreSQL)** (ця гілка).
 Каталог книг із відгуками, пошуком, пагінацією та видаленням відгуку за бізнес-правилом.
 Архітектурні правила перевіряються ArchUnit-тестами.
+
+## Комплексна лабораторна: розгортання на Render
+
+| Що | Де |
+|---|---|
+| Код | GitHub, гілка `deploy` |
+| Застосунок | Render Web Service (Docker, `web/Dockerfile`, контекст — корінь репозиторію) |
+| БД | Render PostgreSQL (Managed), Flyway: `db/migration` + `db/seed/{vendor}` |
+| CI | GitHub Actions: `.github/workflows/ci.yml` (тести, JAR, smoke-тест на PostgreSQL), `health-check.yml` |
+| Інфраструктура як код | `render.yaml` (Blueprint: БД + веб-сервіс) |
+
+Профіль `prod` (`application-prod.yaml`, вмикається в Dockerfile): PostgreSQL зі змінних середовища, `ddl-auto=validate`,
+без SQL у журналі, порт `${PORT}`, Actuator лише `health` і `info`, H2 Console вимкнено.
+
+Змінні середовища Web Service:
+
+| Змінна | Значення |
+|---|---|
+| `SPRING_DATASOURCE_URL` | Internal Database URL з Render (`postgresql://…` перетворюється на JDBC автоматично) або `jdbc:postgresql://host:5432/db` |
+| `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` | потрібні, лише якщо URL у форматі JDBC без логіна |
+| `APP_ADMIN_PASSWORD` (`APP_ADMIN_USERNAME`, `APP_ADMIN_EMAIL`) | адміністратор, якого застосунок створює під час першого старту |
+| `APP_BASE_URL` | публічна адреса сервісу |
+| `MAIL_USERNAME`, `MAIL_PASSWORD`, `APP_MAIL_ADMIN`, `APP_EMAIL_CONFIRMATION` | необов'язково: Gmail SMTP і підтвердження e-mail |
+
+Локальна перевірка продакшн-образу:
+
+```powershell
+docker compose up --build      # http://localhost:8080, адміністратор admin / Local_Admin_2026
+```
 
 ## Лабораторна № 10: винятки, AOP, тестування
 
@@ -22,7 +51,7 @@ curl.exe -i -u reader:Reader_2026 -X POST http://localhost:8081/comments/delete 
 
 ## Лабораторна № 9: Spring Security
 
-Демо-акаунти (міграція `db/seed/V4__seed_accounts.sql`, паролі зберігаються як BCrypt-хеші):
+Демо-акаунти для локальної H2 (міграція `db/seed/h2/V4__seed_accounts.sql`, паролі зберігаються як BCrypt-хеші; на PostgreSQL/Render їх немає):
 
 | Логін | Пароль | Роль |
 |---|---|---|
@@ -61,7 +90,7 @@ curl.exe -i -u reader:Reader_2026 -X DELETE http://localhost:8081/api/books/5   
 | Зв'язки | `BookEntity 1 ── * CommentEntity * ── 1 UserEntity`: `@OneToMany(mappedBy, cascade = ALL, orphanRemoval, LAZY)` ↔ `@ManyToOne(LAZY)` |
 | Spring Data | `BookRepository`, `UserRepository`, `CommentRepository extends JpaRepository` (`findByUserId` з `JOIN FETCH`) |
 | Адаптери портів core | `JpaCatalogRepository`, `JpaCommentRepository`, `JpaUserRepository` (`@Repository`, `@Transactional`) |
-| Міграції Flyway | `db/migration/V1__init.sql` (books, users, comments, FK, індекси), `db/seed/V2__seed_data.sql` (демо-дані) |
+| Міграції Flyway | `db/migration/V1__init.sql` (books, users, comments, FK, індекси), `db/seed/{h2,postgresql}/V2__seed_data.sql` (демо-дані) |
 | Сторінка відгуків користувача | `GET /users/{id}/comments` → `UsersPageController` → `templates/user-comments.html` |
 | Видалення книги з каскадом | `DELETE /api/books/{id}` → `CatalogService.deleteBook` → відгуки видаляються разом із книгою |
 

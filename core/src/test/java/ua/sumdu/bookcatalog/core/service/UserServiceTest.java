@@ -75,4 +75,18 @@ class UserServiceTest {
         assertFalse(new UserAccount(1, "Бібліотекар", null, null, "ADMIN", true).canLogIn());
         assertNull(service.findAccount(null).orElse(null));
     }
+
+    // ---------- Комплексна лаба ----------
+
+    @Test
+    void adminIsCreatedOnceFromEnvironment() {
+        assertTrue(service.createAdminIfMissing("admin", "admin@example.com", "Prod_Secret_1"));
+        UserAccount a = service.findAccount("admin").orElseThrow();
+        assertEquals(User.ROLE_ADMIN, a.role());
+        assertEquals("hash:Prod_Secret_1", a.passwordHash());
+        assertTrue(a.canLogIn());
+        assertFalse(service.createAdminIfMissing("admin", "admin@example.com", "Other_Secret_2"), "idempotent");
+        assertEquals("hash:Prod_Secret_1", service.findAccount("admin").orElseThrow().passwordHash(), "password unchanged");
+        assertThrows(ValidationException.class, () -> service.createAdminIfMissing("root", "root@example.com", "short"));
+    }
 }

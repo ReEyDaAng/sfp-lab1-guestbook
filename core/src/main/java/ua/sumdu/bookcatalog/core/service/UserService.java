@@ -78,6 +78,51 @@ public class UserService {
         return new Registration(user, e, code);
     }
 
+    /**
+     * Комплексна лаба: обліковий запис адміністратора для продакшну. Пароль не зберігається в репозиторії —
+     * web-шар передає його зі змінної середовища під час старту. Повторний виклик нічого не змінює.
+     * @return true, якщо адміністратора створено; false, якщо користувач із таким іменем уже є
+     */
+    @Transactional
+    public boolean createAdminIfMissing(String username, String email, String rawPassword) {
+        String u = validUsername(username);
+        if (users.existsByUsername(u)) {
+            return false;
+        }
+        String e = validEmail(email);
+        validPassword(rawPassword);
+        if (users.existsByEmail(e)) {
+            throw new DuplicateUserException("email", "E-mail '" + e + "' is already registered");
+        }
+        users.register(u, e, hasher.hash(rawPassword), User.ROLE_ADMIN, true, null);
+        return true;
+    }
+
+    private static String validUsername(String username) {
+        String u = username == null ? "" : username.strip();
+        if (u.length() < USERNAME_MIN || u.length() > USERNAME_MAX) {
+            throw new ValidationException("Username must be " + USERNAME_MIN + "–" + USERNAME_MAX + " characters long");
+        }
+        if (!USERNAME.matcher(u).matches()) {
+            throw new ValidationException("Username may contain only letters, digits, '_', '.', '-'");
+        }
+        return u;
+    }
+
+    private static String validEmail(String email) {
+        String e = email == null ? "" : email.strip().toLowerCase(Locale.ROOT);
+        if (e.length() > EMAIL_MAX || !EMAIL.matcher(e).matches()) {
+            throw new ValidationException("E-mail address is invalid");
+        }
+        return e;
+    }
+
+    private static void validPassword(String rawPassword) {
+        if (rawPassword == null || rawPassword.length() < PASSWORD_MIN || rawPassword.length() > PASSWORD_MAX) {
+            throw new ValidationException("Password must be " + PASSWORD_MIN + "–" + PASSWORD_MAX + " characters long");
+        }
+    }
+
     /** Лаб 9: підтвердження e-mail за одноразовим кодом. */
     @Transactional
     public User confirm(String code) {

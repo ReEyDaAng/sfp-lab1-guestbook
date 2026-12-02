@@ -1,0 +1,26 @@
+# Комплексна лаба: Render Blueprint (інфраструктура як код) — PostgreSQL + Web Service з Dockerfile.
+# Render Dashboard → New → Blueprint → репозиторій, гілка deploy. Ті самі сервіси можна створити вручну.
+databases:
+  - name: bookcatalog-db
+    plan: free
+    databaseName: bookcatalog
+    user: bookcatalog
+
+services:
+  - type: web
+    name: bookcatalog
+    runtime: docker
+    plan: free
+    branch: deploy
+    dockerfilePath: ./web/Dockerfile
+    dockerContext: .
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_DATASOURCE_URL          # Internal Database URL (postgresql://…), перетворюється на JDBC
+        fromDatabase:
+          name: bookcatalog-db
+          property: connectionString
+      - key: APP_ADMIN_PASSWORD             # секрет: вводиться в Render під час створення Blueprint
+        sync: false
+      - key: APP_BASE_URL                   # публічна адреса сервісу (посилання в листах)
+        sync: false
